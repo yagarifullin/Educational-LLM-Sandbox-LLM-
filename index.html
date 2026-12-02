@@ -1,0 +1,4770 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>TinyLLM Песочница — нейросеть учится в браузере</title>
+<style>
+/* ============================================================
+   TinyLLM Песочница — один файл. Никаких внешних зависимостей.
+   ============================================================ */
+:root{
+  --bg:#070c17;
+  --bg2:#0a1121;
+  --panel:#101a30;
+  --panel2:#0b1426;
+  --panel3:#0d1830;
+  --border:#1e2d4a;
+  --border2:#2b4168;
+  --text:#e8effc;
+  --muted:#91a5c8;
+  --dim:#60749a;
+  --accent:#5eead4;
+  --accent2:#60a5fa;
+  --accent3:#a78bfa;
+  --warn:#fbbf24;
+  --bad:#fb7185;
+  --good:#4ade80;
+  --chip:#14233d;
+  --chip2:#1a2c4d;
+  --radius:16px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.45;
+  color:var(--text);
+  background:
+    radial-gradient(1000px 560px at 10% -12%, rgba(94,234,212,.10), transparent 62%),
+    radial-gradient(900px 520px at 98% -4%, rgba(96,165,250,.12), transparent 58%),
+    radial-gradient(720px 420px at 50% 105%, rgba(167,139,250,.07), transparent 60%),
+    var(--bg);
+  min-height:100vh;
+  -webkit-text-size-adjust:100%;
+}
+button,input,textarea,select{font:inherit;color:inherit}
+button{touch-action:manipulation}
+a{color:var(--accent2)}
+::selection{background:rgba(94,234,212,.25)}
+.small{font-size:12px}
+.muted{color:var(--muted)}
+.dim{color:var(--dim)}
+.mono{font-family:var(--mono)}
+.hidden{display:none !important}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+h1,h2,h3,h4{margin:0;line-height:1.25}
+p{margin:0}
+b,strong{font-weight:650}
+
+/* ---------- header ---------- */
+.app-header{
+  position:sticky;top:0;z-index:60;
+  background:rgba(7,12,23,.86);
+  backdrop-filter:blur(16px) saturate(1.2);
+  -webkit-backdrop-filter:blur(16px) saturate(1.2);
+  border-bottom:1px solid var(--border);
+}
+.header-inner{
+  max-width:1480px;margin:0 auto;
+  padding:12px 20px 8px;
+  display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;
+}
+.brand{display:flex;align-items:center;gap:12px;min-width:240px}
+.logo{
+  width:42px;height:42px;border-radius:13px;flex:0 0 auto;
+  background:linear-gradient(135deg,var(--accent),var(--accent2) 55%,var(--accent3));
+  display:grid;place-items:center;
+  color:#04111f;font-weight:900;font-size:20px;
+  box-shadow:0 8px 24px rgba(94,234,212,.18), inset 0 1px 0 rgba(255,255,255,.45);
+}
+h1{font-size:18px;letter-spacing:.15px;font-weight:750}
+.subtitle{font-size:11.5px;color:var(--muted);margin-top:1px}
+.header-actions{display:flex;gap:7px;flex-wrap:wrap;margin-left:auto}
+.status{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{
+  display:inline-flex;align-items:baseline;gap:5px;
+  padding:4px 9px;border-radius:999px;
+  border:1px solid var(--border);background:rgba(20,35,61,.62);
+  color:var(--muted);font-size:11px;line-height:1.2;white-space:nowrap;
+}
+.chip b{color:var(--text);font-family:var(--mono);font-weight:600;font-size:11.5px}
+.chip.accent{border-color:rgba(94,234,212,.35);background:rgba(94,234,212,.08)}
+.chip.accent b{color:var(--accent)}
+.progress-wrap{flex-basis:100%;display:flex;flex-direction:column;gap:4px}
+.progress{height:5px;border-radius:99px;background:#0c172b;overflow:hidden;border:1px solid rgba(255,255,255,.03)}
+.progress i{display:block;height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .25s ease}
+.progress-label{display:flex;justify-content:space-between;gap:10px;font-size:10.5px;color:var(--dim);font-family:var(--mono)}
+.btn{
+  appearance:none;border:1px solid var(--border);
+  background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.012));
+  color:var(--text);border-radius:10px;
+  padding:8px 11px;font-size:12.5px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  transition:border-color .15s, background .15s, transform .08s, opacity .15s;
+  white-space:nowrap;
+}
+.btn:hover{border-color:var(--border2);background:rgba(255,255,255,.07)}
+.btn:active{transform:translateY(1px)}
+.btn.primary{
+  border-color:rgba(94,234,212,.4);
+  background:linear-gradient(180deg,rgba(94,234,212,.22),rgba(94,234,212,.09));
+  color:#dffff9;box-shadow:0 4px 18px rgba(94,234,212,.10), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.btn.primary:hover{background:linear-gradient(180deg,rgba(94,234,212,.3),rgba(94,234,212,.14))}
+.btn.ghost{background:transparent;color:var(--muted)}
+.btn.ghost:hover{color:var(--text)}
+.btn.icon{width:34px;height:34px;padding:0;border-radius:50%;font-size:16px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+.btn.pulse{animation:pulse 1.8s ease 2}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(94,234,212,0)}50%{box-shadow:0 0 0 7px rgba(94,234,212,.12)}}
+
+/* ---------- layout ---------- */
+main{max-width:1480px;margin:0 auto;padding:16px 20px 64px}
+.tabs{
+  display:flex;gap:6px;align-items:center;
+  border-bottom:1px solid var(--border);
+  margin:2px 0 18px;padding-bottom:0;
+  overflow-x:auto;scrollbar-width:none;
+}
+.tabs::-webkit-scrollbar{display:none}
+.tab-btn{
+  appearance:none;background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--muted);padding:10px 14px 11px;margin-bottom:-1px;
+  font-size:13.5px;font-weight:650;cursor:pointer;white-space:nowrap;
+  display:inline-flex;align-items:center;gap:8px;border-radius:8px 8px 0 0;
+  transition:color .15s,background .15s,border-color .15s;
+}
+.tab-btn:hover{color:var(--text);background:rgba(255,255,255,.03)}
+.tab-btn.active{color:var(--text);border-bottom-color:var(--accent);background:linear-gradient(180deg,transparent,rgba(94,234,212,.04))}
+.tab-btn .num{
+  display:inline-grid;place-items:center;width:19px;height:19px;border-radius:50%;
+  background:var(--chip);border:1px solid var(--border);color:var(--dim);
+  font-size:10px;font-family:var(--mono);
+}
+.tab-btn.active .num{background:rgba(94,234,212,.15);border-color:rgba(94,234,212,.4);color:var(--accent)}
+.tab-panel{display:none}
+.tab-panel.active{display:block;animation:fadeIn .22s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:16px}
+.grid.train{grid-template-columns:minmax(330px,430px) minmax(0,1fr);align-items:start}
+.grid.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.panel{
+  background:linear-gradient(180deg,rgba(255,255,255,.022),transparent 120px),var(--panel);
+  border:1px solid var(--border);border-radius:var(--radius);
+  padding:16px;min-width:0;
+  box-shadow:0 12px 34px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.03);
+}
+.panel h2{font-size:14.5px;font-weight:700;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.panel h3{font-size:12.5px;font-weight:650;color:var(--muted)}
+.panel .hint{font-size:11.8px;color:var(--muted);margin:5px 0 12px;max-width:75ch}
+.badge{
+  display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;
+  background:rgba(96,165,250,.10);border:1px solid rgba(96,165,250,.22);
+  color:#a9c9ff;font-family:var(--mono);font-size:9.5px;font-weight:500;letter-spacing:.2px;
+}
+.badge.teal{background:rgba(94,234,212,.09);border-color:rgba(94,234,212,.25);color:#a9f6e8}
+.row-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.row-actions.end{justify-content:flex-end}
+.spacer{flex:1}
+.divider{height:1px;background:var(--border);margin:12px 0}
+
+/* ---------- fields ---------- */
+.field{display:flex;flex-direction:column;gap:3px;margin:9px 0}
+.field .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.field label{font-size:12.3px;color:var(--muted);display:flex;align-items:center;gap:5px}
+.field output{font-family:var(--mono);font-size:11.5px;color:var(--accent);white-space:nowrap}
+input[type="range"]{
+  width:100%;height:22px;margin:2px 0 0;accent-color:var(--accent);cursor:pointer;
+  background:transparent;
+}
+input[type="range"]:focus-visible{outline:2px solid rgba(94,234,212,.5);outline-offset:3px;border-radius:6px}
+input[type="number"],input[type="text"],select,textarea{
+  width:100%;background:var(--panel2);border:1px solid var(--border);
+  color:var(--text);border-radius:9px;padding:8px 10px;font-size:12.5px;
+  transition:border-color .15s,box-shadow .15s;
+}
+input[type="number"]:focus,input[type="text"]:focus,select:focus,textarea:focus{
+  outline:none;border-color:rgba(94,234,212,.45);box-shadow:0 0 0 3px rgba(94,234,212,.08);
+}
+textarea{font-family:var(--mono);font-size:12px;line-height:1.5;resize:vertical;min-height:132px}
+select{cursor:pointer}
+.help{
+  display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;
+  border:1px solid var(--border2);color:var(--dim);font-size:9px;cursor:help;
+  font-family:var(--mono);flex:0 0 auto;
+}
+.advanced{margin-top:10px;border-top:1px dashed var(--border);padding-top:8px}
+.advanced summary{cursor:pointer;color:var(--dim);font-size:11.5px;user-select:none}
+.advanced summary:hover{color:var(--muted)}
+.advanced > div{padding-top:8px}
+
+/* ---------- vocab preview ---------- */
+.vocab-preview{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.vchar{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:21px;height:21px;padding:0 4px;border-radius:5px;
+  background:var(--chip);border:1px solid var(--border);
+  font-family:var(--mono);font-size:11px;color:var(--text);
+}
+.vchar.off{opacity:.28;text-decoration:line-through}
+.vchar.space{color:var(--dim)}
+.vchar.unk{background:rgba(251,113,133,.08);border-color:rgba(251,113,133,.28);color:#ffb7c1}
+.vchar.missing{border-color:var(--bad);box-shadow:0 0 0 1px rgba(251,113,133,.25)}
+.vchar .char-id{font-size:8px;color:var(--dim);margin-left:3px}
+.warn{
+  display:none;margin-top:9px;padding:8px 10px;border-radius:9px;
+  border:1px solid rgba(251,191,36,.28);background:rgba(251,191,36,.07);
+  color:#ffe0a1;font-size:11.5px;line-height:1.4;
+}
+.warn.show{display:block}
+.warn.bad{border-color:rgba(251,113,133,.32);background:rgba(251,113,133,.07);color:#ffc0c9}
+.warn.ok{border-color:rgba(74,222,128,.24);background:rgba(74,222,128,.06);color:#b9f8c9}
+.dataset-meta{font-size:11px;color:var(--dim);margin-top:7px;font-family:var(--mono)}
+.dataset-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}
+.preset-row{display:flex;gap:6px;flex-wrap:wrap;margin:2px 0 10px}
+.preset-btn{
+  appearance:none;border:1px solid var(--border);background:var(--panel2);
+  color:var(--muted);border-radius:999px;padding:5px 11px;font-size:11.5px;font-weight:600;
+  cursor:pointer;transition:all .15s;
+}
+.preset-btn:hover{color:var(--text);border-color:var(--border2)}
+.preset-btn.active{color:#dffff9;border-color:rgba(94,234,212,.4);background:rgba(94,234,212,.11)}
+
+/* ---------- experiments ---------- */
+.exp-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.exp{
+  display:grid;grid-template-columns:26px 1fr;gap:9px;align-items:start;
+  text-align:left;appearance:none;cursor:pointer;
+  border:1px solid var(--border);background:var(--panel2);border-radius:11px;padding:9px 10px;
+  transition:border-color .15s,background .15s;
+}
+.exp:hover{border-color:var(--border2);background:var(--panel3)}
+.exp .ico{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:var(--chip);font-size:13px}
+.exp b{display:block;font-size:12px;color:var(--text);margin-bottom:1px}
+.exp span{display:block;font-size:10.8px;color:var(--muted);line-height:1.35}
+
+/* ---------- charts ---------- */
+.chart-wrap{position:relative;width:100%;height:286px;margin-top:6px}
+.chart-wrap canvas{display:block;width:100%;height:100%}
+.chart-tooltip{
+  position:absolute;z-index:5;pointer-events:none;display:none;
+  background:rgba(8,15,29,.96);border:1px solid var(--border2);
+  border-radius:8px;padding:6px 8px;font-size:10.5px;color:var(--text);
+  font-family:var(--mono);box-shadow:0 8px 24px rgba(0,0,0,.35);white-space:nowrap;
+}
+.legend{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;min-height:20px}
+.legend-item{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:999px;
+  background:var(--panel2);border:1px solid var(--border);font-size:10px;color:var(--muted);
+  font-family:var(--mono);cursor:pointer;user-select:none;
+}
+.legend-item:hover{border-color:var(--border2);color:var(--text)}
+.legend-item.off{opacity:.35}
+.legend-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.chart-stat-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.kpi{
+  display:flex;flex-direction:column;gap:1px;padding:6px 9px;border-radius:8px;
+  background:var(--panel2);border:1px solid var(--border);min-width:78px;flex:1;
+}
+.kpi .k{font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.5px}
+.kpi .v{font-family:var(--mono);font-size:13px;color:var(--text)}
+.kpi .v.good{color:var(--good)}
+
+/* ---------- live samples ---------- */
+.samples{display:grid;gap:7px;margin-top:2px}
+.sample{
+  border:1px solid var(--border);background:var(--panel2);border-radius:9px;
+  padding:7px 9px;font-family:var(--mono);font-size:11.5px;line-height:1.5;
+  white-space:pre-wrap;overflow-wrap:anywhere;min-height:30px;
+}
+.sample .prompt{color:var(--muted)}
+.sample .gen{color:var(--accent)}
+.sample .unk{color:var(--bad)}
+
+/* ---------- memory ---------- */
+.mem-list{display:flex;flex-direction:column;gap:0;margin-top:2px}
+.mem-row{display:grid;grid-template-columns:1fr auto;gap:10px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.06);font-size:11.5px}
+.mem-row:last-child{border-bottom:0}
+.mem-row .k{color:var(--muted)}
+.mem-row .v{font-family:var(--mono);color:var(--text);white-space:nowrap}
+.mem-bar{height:9px;border-radius:99px;background:#0b1529;border:1px solid rgba(255,255,255,.04);overflow:hidden;margin:11px 0 5px}
+.mem-bar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--accent2),var(--accent3));border-radius:99px;transition:width .35s ease}
+.mem-note{font-size:10.5px;color:var(--dim);line-height:1.4}
+
+/* ---------- prediction ---------- */
+.qa-fields{display:grid;gap:9px;margin-top:8px}
+.qa-field{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:9px;
+  border:1px solid var(--border);background:var(--panel2);border-radius:11px;padding:7px 10px;
+  transition:border-color .15s,box-shadow .15s;
+}
+.qa-field:focus-within{border-color:rgba(94,234,212,.45);box-shadow:0 0 0 3px rgba(94,234,212,.07)}
+.qa-field .qa-prefix{font-family:var(--mono);font-size:12px;color:var(--accent);white-space:nowrap}
+.qa-field input{
+  width:100%;background:transparent;border:0;padding:4px 1px;font-family:var(--mono);font-size:13.5px;
+}
+.qa-field input:focus{outline:none;box-shadow:none}
+.knowledge-hint{margin-top:8px}
+.prompt-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px;align-items:center}
+.chips{
+  display:flex;flex-wrap:wrap;gap:4px;align-items:center;
+  margin-top:12px;padding:8px;border-radius:11px;
+  background:rgba(7,13,26,.5);border:1px solid var(--border);min-height:42px;
+}
+.tok{
+  display:inline-flex;align-items:baseline;gap:3px;
+  padding:3px 5px;border-radius:6px;background:var(--chip);border:1px solid var(--border);
+  font-family:var(--mono);font-size:11.5px;line-height:1.3;color:var(--text);
+}
+.tok .id{font-size:7.5px;color:var(--dim);letter-spacing:-.2px}
+.tok.unk{border-color:rgba(251,113,133,.4);background:rgba(251,113,133,.09);color:#ffc0c9}
+.tok.space .ch{color:var(--dim)}
+.tok.far{opacity:.32}
+.bubble{
+  position:relative;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  min-width:58px;padding:5px 8px 4px;margin-left:2px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(94,234,212,.18),rgba(96,165,250,.18));
+  border:1px solid rgba(94,234,212,.48);
+  box-shadow:0 0 22px rgba(94,234,212,.13), inset 0 1px 0 rgba(255,255,255,.09);
+  cursor:pointer;user-select:none;transition:transform .16s ease,box-shadow .2s ease,border-color .2s;
+}
+.bubble:hover{transform:translateY(-2px);box-shadow:0 0 28px rgba(94,234,212,.22)}
+.bubble .cap{font-size:7.5px;text-transform:uppercase;letter-spacing:.6px;color:#a9f6e8;opacity:.8;line-height:1}
+.bubble .ch{font-family:var(--mono);font-size:20px;font-weight:700;color:#effffb;line-height:1.15;padding:1px 0}
+.bubble .p{font-family:var(--mono);font-size:9px;color:#9ff3e4;opacity:.9}
+.bubble.pop{animation:pop .26s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:scale(.82);opacity:.6}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+.bubble.unsure{border-color:rgba(251,191,36,.45);background:linear-gradient(135deg,rgba(251,191,36,.15),rgba(251,113,133,.12));box-shadow:0 0 22px rgba(251,191,36,.10)}
+.bubble.unsure .cap{color:#ffe3a1}
+.bubble.unsure .p{color:#ffd78a}
+.bubble.eos{border-color:rgba(167,139,250,.55);background:linear-gradient(135deg,rgba(167,139,250,.18),rgba(96,165,250,.10))}
+.bubble.eos .cap{color:#d8ccff}
+.bubble.eos .p{color:#c4b5fd}
+.top-list{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.top-row{
+  display:grid;grid-template-columns:24px minmax(0,1fr) 44px;gap:8px;align-items:center;
+  padding:4px 5px;border-radius:7px;cursor:pointer;border:1px solid transparent;
+}
+.top-row:hover{background:rgba(255,255,255,.045);border-color:rgba(255,255,255,.04)}
+.top-row:focus-visible{outline:2px solid rgba(94,234,212,.55);outline-offset:1px}
+.top-row .tc{font-family:var(--mono);font-size:13px;text-align:center;color:var(--text)}
+.top-row .bar{height:6px;border-radius:99px;background:#0b1529;overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+.top-row .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent2),var(--accent));transition:width .25s ease}
+.top-row .pc{font-family:var(--mono);font-size:10px;color:var(--muted);text-align:right}
+.gen-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.gen-box{
+  min-height:92px;border:1px solid var(--border);background:var(--panel2);border-radius:10px;
+  padding:9px;font-family:var(--mono);font-size:11.5px;line-height:1.55;
+  white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.gen-box .prompt{color:var(--muted)}
+.gen-box .gen{color:var(--accent)}
+.gen-box .unk{color:var(--bad)}
+.gen-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px}
+.gen-head h3{font-size:11px;color:var(--muted)}
+.gen-head .tag{font-size:9px;color:var(--dim);font-family:var(--mono)}
+.note{
+  display:flex;gap:7px;align-items:flex-start;
+  font-size:11px;color:var(--dim);line-height:1.4;margin-top:8px;
+}
+.note .ico{color:var(--accent2);font-size:12px;line-height:1.2}
+
+/* ---------- chat ---------- */
+.chat-grid{grid-template-columns:minmax(0,1.25fr) minmax(280px,.75fr)}
+.chat-panel{display:flex;flex-direction:column;min-height:520px}
+.chat-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.chat-head .hint{margin-bottom:0}
+.chat-lock{margin:10px 0 0}
+.chat-log{
+  flex:1;min-height:300px;max-height:min(53vh,580px);overflow:auto;
+  display:flex;flex-direction:column;gap:9px;margin-top:12px;padding:10px;
+  border:1px solid var(--border);border-radius:12px;background:rgba(7,13,26,.45);
+  scrollbar-width:thin;
+}
+.chat-msg{display:flex;flex-direction:column;gap:3px;max-width:88%}
+.chat-msg.user{align-self:flex-end;align-items:flex-end}
+.chat-msg.model{align-self:flex-start;align-items:flex-start}
+.chat-msg .who{font-size:9px;text-transform:uppercase;letter-spacing:.7px;color:var(--dim);font-family:var(--mono)}
+.chat-msg .bubble-text{
+  padding:8px 11px;border-radius:12px;font-size:13px;line-height:1.45;
+  border:1px solid var(--border);background:var(--panel2);overflow-wrap:anywhere;
+}
+.chat-msg.user .bubble-text{border-color:rgba(96,165,250,.35);background:rgba(96,165,250,.12);border-bottom-right-radius:4px}
+.chat-msg.model .bubble-text{border-color:rgba(94,234,212,.28);background:rgba(94,234,212,.07);border-bottom-left-radius:4px}
+.chat-msg .chat-note{font-size:10.5px;color:var(--warn);line-height:1.35;margin-top:2px}
+.chat-empty{color:var(--dim);font-size:12px;line-height:1.5;padding:7px;text-align:center;margin:auto}
+.chat-suggest{display:flex;gap:5px;flex-wrap:wrap;margin-top:9px;min-height:0}
+.chat-chip{
+  appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--muted);
+  border-radius:999px;padding:4px 9px;font-size:10.5px;cursor:pointer;
+}
+.chat-chip:hover{color:var(--text);border-color:var(--border2);background:var(--panel3)}
+.chat-input-row{display:flex;gap:8px;margin-top:9px}
+.chat-input-row input{flex:1;font-size:13px}
+.chat-known{display:flex;flex-direction:column;gap:5px;margin-top:3px;max-height:280px;overflow:auto;scrollbar-width:thin}
+.chat-known button{
+  appearance:none;text-align:left;border:1px solid var(--border);background:var(--panel2);color:var(--text);
+  border-radius:8px;padding:6px 8px;font-size:11.5px;cursor:pointer;font-family:var(--mono);
+}
+.chat-known button:hover{border-color:rgba(94,234,212,.35);background:rgba(94,234,212,.05)}
+.chat-known .empty{color:var(--dim);font-size:11px;line-height:1.4}
+
+/* ---------- inside / heatmaps ---------- */
+.arch{display:flex;flex-direction:column;gap:0;margin-top:4px}
+.arch-node{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;
+  border:1px solid var(--border);background:var(--panel2);border-radius:10px;padding:8px 10px;
+}
+.arch-node .t{font-size:11.5px;font-weight:650}
+.arch-node .d{font-size:10.5px;color:var(--muted);line-height:1.3}
+.arch-node .n{font-family:var(--mono);font-size:9.5px;color:var(--dim);white-space:nowrap}
+.arch-arrow{height:15px;display:grid;place-items:center;color:var(--dim);font-size:11px;line-height:1}
+.arch-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.arch-split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.arch-mini{border:1px dashed var(--border2);background:rgba(96,165,250,.04);border-radius:9px;padding:6px 8px;font-size:10px;color:var(--muted)}
+.arch-mini b{display:block;color:var(--text);font-size:10.5px;margin-bottom:1px}
+.heat-wrap{
+  position:relative;overflow:auto;max-width:100%;
+  border:1px solid var(--border);border-radius:10px;background:var(--panel2);padding:7px;
+  scrollbar-width:thin;
+}
+.heat-wrap canvas{display:block;max-width:none}
+.heat-legend{display:flex;align-items:center;gap:7px;margin-top:7px;font-size:9.5px;color:var(--dim);font-family:var(--mono)}
+.heat-gradient{height:8px;flex:1;border-radius:99px;border:1px solid rgba(255,255,255,.06)}
+.attn-bars{display:flex;flex-direction:column;gap:3px;margin-top:9px}
+.attn-bar-row{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:7px;align-items:center;font-size:10.5px}
+.attn-bar-row .c{font-family:var(--mono);text-align:center;color:var(--text)}
+.attn-bar-row .b{height:6px;border-radius:99px;background:#0b1529;overflow:hidden;border:1px solid rgba(255,255,255,.04)}
+.attn-bar-row .b i{display:block;height:100%;background:linear-gradient(90deg,var(--accent3),var(--accent2));border-radius:99px}
+.attn-bar-row .p{font-family:var(--mono);text-align:right;color:var(--muted);font-size:9.5px}
+.pca-wrap{position:relative;border:1px solid var(--border);border-radius:12px;background:var(--panel2);overflow:hidden;height:340px;margin-top:4px}
+.pca-wrap canvas{display:block;width:100%;height:100%;cursor:crosshair}
+.embed-detail{margin-top:10px}
+.detail-card{border:1px solid var(--border);background:var(--panel2);border-radius:10px;padding:9px 10px}
+.detail-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px}
+.detail-char{font-family:var(--mono);font-size:20px;line-height:1;color:var(--accent)}
+.vec-bars{display:flex;gap:2px;align-items:stretch;height:32px;margin:4px 0 7px}
+.vec-bars i{flex:1;border-radius:2px;min-width:2px;background:var(--accent2)}
+.neighbors{display:flex;flex-wrap:wrap;gap:4px}
+.neighbor{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:6px;background:var(--chip);border:1px solid var(--border);font-family:var(--mono);font-size:10px;color:var(--muted)}
+.neighbor b{color:var(--text);font-size:11px;font-weight:500}
+.weights-controls{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 8px}
+.weights-controls select{width:auto;min-width:190px}
+.weights-stats{display:flex;gap:6px;flex-wrap:wrap;font-family:var(--mono);font-size:10px;color:var(--dim)}
+.weights-stats span{padding:2px 6px;border:1px solid var(--border);border-radius:5px;background:var(--panel2)}
+.viz-tooltip{
+  position:fixed;z-index:300;display:none;pointer-events:none;
+  background:rgba(8,15,29,.97);border:1px solid var(--border2);border-radius:8px;
+  padding:6px 8px;font-size:10.5px;color:var(--text);font-family:var(--mono);
+  box-shadow:0 10px 30px rgba(0,0,0,.45);max-width:280px;white-space:normal;
+  transform:translate(12px,12px);
+}
+.term{
+  display:inline-block;border-bottom:1px dotted var(--dim);cursor:help;
+}
+
+/* ---------- modals / guide / glossary ---------- */
+.modal{
+  position:fixed;inset:0;z-index:120;display:grid;place-items:center;padding:18px;
+  background:rgba(3,7,15,.76);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);
+  opacity:0;pointer-events:none;visibility:hidden;
+  transition:opacity .2s ease,visibility .2s ease;
+}
+.modal.open{opacity:1;pointer-events:auto;visibility:visible}
+.modal-card{
+  width:100%;max-width:760px;max-height:88vh;overflow:auto;
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent 180px),var(--panel);
+  border:1px solid var(--border2);border-radius:20px;padding:22px 24px;
+  box-shadow:0 30px 90px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+  scrollbar-width:thin;
+}
+.modal-card.wide{max-width:900px}
+.modal-head{display:flex;align-items:flex-start;gap:12px;justify-content:space-between;margin-bottom:12px}
+.modal-head h2{font-size:18px}
+.modal-close{appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--muted);width:32px;height:32px;border-radius:50%;cursor:pointer;font-size:18px;line-height:1;display:grid;place-items:center}
+.modal-close:hover{color:var(--text);border-color:var(--border2)}
+.guide-card{max-width:620px}
+.guide-step{font-family:var(--mono);font-size:10px;color:var(--accent);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+.guide-card h2{font-size:22px;margin-bottom:8px}
+.guide-card p{color:var(--muted);font-size:13.5px;line-height:1.6;margin-bottom:14px}
+.guide-dots{display:flex;gap:5px;margin:14px 0 16px}
+.guide-dots i{width:22px;height:4px;border-radius:99px;background:var(--chip);transition:background .2s}
+.guide-dots i.on{background:var(--accent)}
+.glossary{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.gterm{border:1px solid var(--border);background:var(--panel2);border-radius:10px;padding:9px 10px}
+.gterm b{display:block;font-size:12px;color:var(--text);margin-bottom:2px}
+.gterm span{display:block;font-size:11px;color:var(--muted);line-height:1.4}
+.toast-wrap{position:fixed;right:16px;bottom:16px;z-index:400;display:flex;flex-direction:column;gap:7px;max-width:min(360px,calc(100vw - 32px))}
+.toast{
+  background:rgba(10,18,34,.97);border:1px solid var(--border2);border-radius:10px;
+  padding:9px 11px;font-size:11.5px;color:var(--text);box-shadow:0 12px 34px rgba(0,0,0,.4);
+  animation:toastIn .22s ease;line-height:1.4;
+}
+.toast.ok{border-color:rgba(74,222,128,.35)}
+.toast.warn{border-color:rgba(251,191,36,.4)}
+.toast.bad{border-color:rgba(251,113,133,.45)}
+@keyframes toastIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+footer{max-width:1480px;margin:0 auto;padding:0 20px 40px;color:var(--dim);font-size:11px;line-height:1.5}
+footer b{color:var(--muted)}
+
+/* ---------- responsive ---------- */
+@media (max-width:1120px){
+  .grid.train{grid-template-columns:1fr}
+}
+@media (max-width:900px){
+  .grid.two{grid-template-columns:1fr}
+  .gen-grid{grid-template-columns:1fr}
+  .glossary{grid-template-columns:1fr}
+}
+@media (max-width:720px){
+  body{font-size:14px}
+  .header-inner{padding:10px 12px 7px;gap:8px 10px}
+  .brand{min-width:0;order:1}
+  .logo{width:34px;height:34px;border-radius:10px;font-size:16px}
+  h1{font-size:15px}
+  .subtitle{font-size:10px}
+  .header-actions{order:2;margin-left:auto;gap:5px}
+  .header-actions .btn{padding:7px 8px;font-size:11px}
+  .header-actions .btn .lbl{display:none}
+  .header-actions .btn.icon{width:31px;height:31px}
+  .status{order:3;width:100%;gap:4px}
+  .chip{padding:3px 7px;font-size:9.5px}
+  .chip b{font-size:10px}
+  main{padding:10px 12px 48px}
+  .tabs{margin-bottom:12px}
+  .tab-btn{padding:8px 9px;font-size:12px}
+  .tab-btn .num{width:17px;height:17px;font-size:9px}
+  .panel{padding:12px;border-radius:13px}
+  .chart-wrap{height:220px}
+  .pca-wrap{height:280px}
+  .modal-card{padding:17px;border-radius:16px}
+  .guide-card h2{font-size:19px}
+  .toast-wrap{right:10px;bottom:10px}
+  .kpi{min-width:64px}
+}
+@media (max-width:480px){
+  .tabs{gap:3px}
+  .tab-btn{padding:8px 6px;font-size:11.5px;gap:5px}
+  .tab-btn .num{width:15px;height:15px;font-size:8px}
+  .chat-panel{min-height:0}
+  .chat-log{min-height:240px;max-height:52vh}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
+}
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">λ</div>
+      <div>
+        <h1>TinyLLM Песочница</h1>
+        <div class="subtitle">крошечная нейросеть учится прямо в браузере</div>
+      </div>
+    </div>
+
+    <div class="status" aria-label="Состояние модели">
+      <span class="chip accent"><b id="stat-model">—</b></span>
+      <span class="chip">эпоха <b id="stat-epoch">0</b></span>
+      <span class="chip">loss <b id="stat-loss">—</b></span>
+      <span class="chip">точность <b id="stat-acc">—</b></span>
+      <span class="chip">параметров <b id="stat-params">—</b></span>
+      <span class="chip">память <b id="stat-mem">—</b></span>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn primary" id="btn-run" type="button">▶ <span class="lbl">Новый прогон</span></button>
+      <button class="btn" id="btn-pause" type="button">⏸ <span class="lbl">Пауза</span></button>
+      <button class="btn ghost" id="btn-save" type="button">⬇ <span class="lbl">Сохранить</span></button>
+      <button class="btn ghost" id="btn-load" type="button">⬆ <span class="lbl">Загрузить</span></button>
+      <button class="btn icon" id="btn-help" type="button" title="Словарик и гид" aria-label="Словарик и гид">?</button>
+      <input type="file" id="file-load" accept=".json,application/json" hidden>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress"><i id="progress-fill"></i></div>
+      <div class="progress-label"><span id="progress-label">готов к запуску</span><span id="progress-eta"></span></div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <nav class="tabs" role="tablist" aria-label="Разделы">
+    <button class="tab-btn active" data-tab="train" role="tab" aria-selected="true" aria-controls="tab-train" type="button"><span class="num">1</span> Учим</button>
+    <button class="tab-btn" data-tab="predict" role="tab" aria-selected="false" aria-controls="tab-predict" type="button"><span class="num">2</span> Предсказываем</button>
+    <button class="tab-btn" data-tab="inside" role="tab" aria-selected="false" aria-controls="tab-inside" type="button"><span class="num">3</span> Внутри</button>
+    <button class="tab-btn" data-tab="chat" role="tab" aria-selected="false" aria-controls="tab-chat" type="button"><span class="num">4</span> Чат</button>
+  </nav>
+
+  <!-- ================= УЧИМ ================= -->
+  <section class="tab-panel active" id="tab-train" role="tabpanel" aria-labelledby="tab-train">
+    <div class="grid train">
+      <div class="stack">
+        <div class="panel">
+          <h2>Параметры модели <span class="badge" id="param-summary">V57 · D16 · T48</span></h2>
+          <p class="hint">Меняешь размер — модель пересоздаётся. Обучение запускается отдельно кнопкой «Учить». Это не «настройки на будущее», а другой мозг.</p>
+
+          <div class="field">
+            <div class="row"><label for="cfg-vocab">Словарь <span class="help" title="Сколько разных символов знает модель. Всё, что не попало в словарь, становится UNK.">i</span></label><output id="lbl-vocab">56 символов · 57 токенов</output></div>
+            <input type="range" id="cfg-vocab" min="15" max="56" step="1" value="56">
+          </div>
+          <div class="vocab-preview" id="vocab-preview" aria-label="Словарь"></div>
+          <div class="warn" id="vocab-warn"></div>
+
+          <div class="field">
+            <div class="row"><label for="cfg-embed">Размер эмбеддинга <span class="help" title="Сколько чисел описывает каждый символ. Больше — больше «памяти» и лучше удержание разных тем, но медленнее.">i</span></label><output id="lbl-embed">16</output></div>
+            <input type="range" id="cfg-embed" min="4" max="24" step="2" value="16">
+          </div>
+
+          <div class="field">
+            <div class="row"><label for="cfg-context">Контекст <span class="help" title="Сколько последних символов модель видит одновременно.">i</span></label><output id="lbl-context">48 символов</output></div>
+            <input type="range" id="cfg-context" min="8" max="64" step="4" value="48">
+          </div>
+
+          <div class="grid two" style="gap:10px">
+            <div class="field">
+              <div class="row"><label for="cfg-lr">Learning rate</label><output id="lbl-lr">0.0050</output></div>
+              <input type="range" id="cfg-lr" min="0.0005" max="0.03" step="0.0005" value="0.005">
+            </div>
+            <div class="field">
+              <div class="row"><label for="cfg-epochs">Эпох за запуск</label><output id="lbl-epochs">200</output></div>
+              <input type="range" id="cfg-epochs" min="20" max="1000" step="20" value="200">
+            </div>
+          </div>
+
+          <details class="advanced">
+            <summary>Для любопытных: seed и сброс</summary>
+            <div>
+              <div class="field">
+                <div class="row"><label for="cfg-seed">Случайный seed</label><output id="lbl-seed">42</output></div>
+                <div style="display:flex;gap:7px">
+                  <input type="number" id="cfg-seed" min="1" max="999999" step="1" value="42" style="flex:1">
+                  <button class="btn" id="btn-seed-random" type="button" title="Случайный seed">🎲</button>
+                </div>
+              </div>
+              <p class="small muted" style="margin:4px 0 9px">Одинаковый seed = одинаковый старт. Удобно сравнивать конфигурации.</p>
+              <button class="btn" id="btn-reset" type="button">⟲ Сбросить без обучения</button>
+            </div>
+          </details>
+        </div>
+
+        <div class="panel">
+          <h2>Учебная тетрадь</h2>
+          <p class="hint">Первая строка — подсказка формата, она не учится. Дальше по одной паре на строку: <b>вопрос|ответ</b>. Кнопки ниже <b>добавляют</b> примеры в тетрадь, а не заменяют её. Обучение запускается отдельно.</p>
+          <div class="preset-row" id="presets">
+            <button class="preset-btn active" data-preset="chat" type="button">+ Общение</button>
+            <button class="preset-btn" data-preset="multiply" type="button">+ Умножение</button>
+            <button class="preset-btn" data-preset="capitals" type="button">+ Столицы</button>
+            <button class="preset-btn" data-preset="custom" type="button">+ Свой</button>
+          </div>
+          <div class="field" style="margin-top:0">
+            <input type="text" id="dataset-name" value="Общение" aria-label="Название тетради" placeholder="Название тетради">
+          </div>
+          <textarea id="dataset-text" spellcheck="false" aria-label="Примеры датасета"></textarea>
+          <div class="dataset-actions">
+            <button class="btn primary" id="btn-apply-dataset" type="button">Применить тетрадь</button>
+            <button class="btn ghost" id="btn-clear-dataset" type="button">Очистить</button>
+            <button class="btn ghost" id="btn-export-dataset" type="button">⤓ TXT</button>
+            <button class="btn ghost" id="btn-import-dataset" type="button">⤒ TXT</button>
+            <input type="file" id="file-dataset" accept=".txt,.json,text/plain,application/json" hidden>
+          </div>
+          <div class="dataset-meta" id="dataset-info"></div>
+          <div class="warn" id="dataset-warn"></div>
+        </div>
+
+        <div class="panel">
+          <h2>Эксперименты</h2>
+          <p class="hint">Один клик — новый прогон. Смотри, что меняется на графике и в предсказаниях.</p>
+          <div class="exp-grid">
+            <button class="exp" id="btn-exp-vocab" type="button">
+              <span class="ico">🔤</span>
+              <span><b>Маленький словарь</b><span>V=20. Часть символов станет UNK — модели будет нечем их записать.</span></span>
+            </button>
+            <button class="exp" id="btn-exp-model" type="button">
+              <span class="ico">🧠</span>
+              <span><b>Маленькая модель</b><span>D=4. Меньше «извилин»: loss падает медленнее, ответы проще.</span></span>
+            </button>
+            <button class="exp" id="btn-exp-overfit" type="button">
+              <span class="ico">🔁</span>
+              <span><b>Переобучение</b><span>3 строки и 1000 эпох. Loss падает почти в ноль — модель заучивает примеры.</span></span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <h2>Кривая обучения <span class="badge teal" id="chart-badge">loss</span></h2>
+          <p class="hint">Чем ниже линия, тем меньше модель удивляется следующему символу. Пунктир — уровень случайного угадывания.</p>
+          <div class="chart-wrap">
+            <canvas id="loss-chart" aria-label="График функции потерь"></canvas>
+            <div class="chart-tooltip" id="chart-tooltip"></div>
+          </div>
+          <div class="legend" id="chart-legend"></div>
+          <div class="chart-stat-row" id="chart-stats"></div>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-download-chart" type="button">Скачать PNG</button>
+            <button class="btn ghost" id="btn-clear-chart" type="button">Очистить график</button>
+            <span class="spacer"></span>
+            <span class="small dim" id="chart-note"></span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Живые примеры <span class="badge teal">обновляются во время обучения</span></h2>
+          <p class="hint">Модель продолжает знакомые начала. Сначала — мусор, потом — всё больше похоже на ответ.</p>
+          <div id="live-samples" class="samples"></div>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-refresh-samples" type="button">Обновить сейчас</button>
+            <span class="spacer"></span>
+            <span class="small dim">жадная генерация</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h2>Размер модели</h2>
+          <p class="hint">Сколько чисел нужно хранить, чтобы модель существовала. Сравни с настоящими LLM — и почувствуй масштаб.</p>
+          <div class="mem-bar"><i id="mem-bar-fill"></i></div>
+          <div class="mem-list" id="mem-content"></div>
+          <div class="mem-note" id="mem-note"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ПРЕДСКАЗЫВАЕМ ================= -->
+  <section class="tab-panel" id="tab-predict" role="tabpanel" aria-labelledby="tab-predict">
+    <div class="grid two">
+      <div class="panel">
+        <h2>Следующий токен</h2>
+        <p class="hint">Введи вопрос и оставь ответ пустым. Модель видит последние <span id="ctx-note">48</span> символов. Пузырь показывает, какой токен она ждёт следующим.</p>
+        <div class="qa-fields">
+          <label class="qa-field">
+            <span class="qa-prefix">вопрос:</span>
+            <input type="text" id="question-input" spellcheck="false" autocomplete="off" placeholder="например, как дела" aria-label="Вопрос">
+          </label>
+          <label class="qa-field">
+            <span class="qa-prefix">|ответ:</span>
+            <input type="text" id="answer-input" spellcheck="false" autocomplete="off" placeholder="ответ модели" aria-label="Ответ">
+          </label>
+        </div>
+        <div class="warn knowledge-hint" id="knowledge-hint"></div>
+        <div class="prompt-actions">
+          <button class="btn primary" id="btn-append" type="button">Дописать предсказанный</button>
+          <button class="btn" id="btn-generate-answer" type="button">Сгенерировать ответ</button>
+          <button class="btn" id="btn-sample" type="button">Случайно</button>
+          <button class="btn ghost" id="btn-clear-prompt" type="button">Очистить</button>
+        </div>
+        <div class="chips" id="prompt-chips" aria-label="Токены промпта"></div>
+        <div class="top-list" id="top3" aria-label="Три самых вероятных токена"></div>
+        <p class="note"><span class="ico">i</span><span>Клик по пузырю или строке top-3 дописывает токен в ответ. Вероятности — «сырые», без температуры. Символ | означает конец примера.</span></p>
+      </div>
+
+      <div class="panel">
+        <h2>Генерация</h2>
+        <p class="hint">Сравни «жадный» ответ с ответом «с фантазией». Температура делает распределение более плоским.</p>
+
+        <div class="field">
+          <div class="row"><label for="temp-slider">Температура <span class="help" title="0 = всегда самый вероятный. Больше 1 = больше случайности.">i</span></label><output id="temp-label">0.85</output></div>
+          <input type="range" id="temp-slider" min="0" max="2" step="0.05" value="0.85">
+        </div>
+        <div class="field">
+          <div class="row"><label for="topk-slider">Top-k <span class="help" title="Сколько самых вероятных токенов оставить перед выбором.">i</span></label><output id="topk-label">8</output></div>
+          <input type="range" id="topk-slider" min="1" max="57" step="1" value="8">
+        </div>
+
+        <div class="row-actions">
+          <button class="btn primary" id="btn-generate" type="button">✨ Сгенерировать 30</button>
+          <button class="btn" id="btn-stop-gen" type="button" disabled>Стоп</button>
+        </div>
+
+        <div class="gen-grid">
+          <div>
+            <div class="gen-head"><h3>Жадно</h3><span class="tag">top-1, T=0</span></div>
+            <div class="gen-box" id="gen-greedy"><span class="prompt">вопрос: |ответ:</span></div>
+          </div>
+          <div>
+            <div class="gen-head"><h3>С фантазией</h3><span class="tag" id="gen-temp-tag">T=0.85 · k=8</span></div>
+            <div class="gen-box" id="gen-creative"><span class="prompt">вопрос: |ответ:</span></div>
+          </div>
+        </div>
+        <p class="note"><span class="ico">i</span><span>Это не «понимание»: модель просто продолжает символы, которые чаще встречались рядом в датасете.</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= ВНУТРИ ================= -->
+  <section class="tab-panel" id="tab-inside" role="tabpanel" aria-labelledby="tab-inside">
+    <div class="panel">
+      <h2>Как устроена модель <span class="badge">1 блок · 1 голова</span></h2>
+      <p class="hint">Слева направо: символ превращается в вектор, вектор смотрит на прошлые символы, думает и выдаёт вероятности следующего. Всё это — числа, которые модель подкручивает при обучении.</p>
+      <div class="arch" id="arch-diagram"></div>
+    </div>
+
+    <div class="grid two" style="margin-top:16px">
+      <div class="panel">
+        <h2>Карта внимания</h2>
+        <p class="hint">Строка — «кто смотрит». Столбец — «на кого». Верхний треугольник пуст: модель не подглядывает в будущее.</p>
+        <div class="field" style="margin-top:0">
+          <input type="text" id="inside-prompt" spellcheck="false" value="вопрос: |ответ:" aria-label="Промпт для карты внимания">
+        </div>
+        <div class="heat-wrap">
+          <canvas id="attn-canvas" aria-label="Матрица внимания"></canvas>
+        </div>
+        <div class="heat-legend">
+          <span>0</span><div class="heat-gradient" id="attn-gradient"></div><span>1</span>
+          <span class="dim">цвет = вес, ярче = сильнее</span>
+        </div>
+        <div class="attn-bars" id="attn-bars"></div>
+        <p class="note"><span class="ico">i</span><span>Внимание — это способ модели решить, какие прошлые символы важны для следующего. Наведи на клетку, чтобы увидеть вес.</span></p>
+      </div>
+
+      <div class="panel">
+        <h2>Эмбеддинги: карта смыслов</h2>
+        <p class="hint">Каждый символ — точка в многомерном пространстве. PCA сжимает его до 2D. Похожие по использованию символы собираются рядом.</p>
+        <div class="pca-wrap">
+          <canvas id="pca-canvas" aria-label="PCA-карта эмбеддингов"></canvas>
+        </div>
+        <div class="embed-detail" id="embedding-detail"></div>
+        <p class="note"><span class="ico">i</span><span>Это проекция, а не «настоящие» две оси. Кликни по точке, чтобы увидеть вектор и соседей.</span></p>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:16px">
+      <h2>Веса модели</h2>
+      <p class="hint">Внутри — обычные числа. Во время обучения они меняются. Выбери матрицу и наведи на клетку.</p>
+      <div class="weights-controls">
+        <select id="weights-select" aria-label="Матрица весов"></select>
+        <label class="small muted" style="display:flex;align-items:center;gap:5px;cursor:pointer">
+          <input type="checkbox" id="weights-live" checked> обновлять во время обучения
+        </label>
+      </div>
+      <div class="heat-wrap">
+        <canvas id="weights-canvas" aria-label="Тепловая карта весов"></canvas>
+      </div>
+      <div class="heat-legend">
+        <span id="weights-min">−</span><div class="heat-gradient" id="weights-gradient"></div><span id="weights-max">+</span>
+        <span class="dim" id="weights-scale-note"></span>
+      </div>
+      <div class="weights-stats" id="weights-stats"></div>
+    </div>
+  </section>
+
+  <!-- ================= ЧАТ ================= -->
+  <section class="tab-panel" id="tab-chat" role="tabpanel" aria-labelledby="tab-chat">
+    <div class="grid two chat-grid">
+      <div class="panel chat-panel">
+        <div class="chat-head">
+          <div>
+            <h2>Чат с моделью <span class="badge" id="chat-status">инференс</span></h2>
+            <p class="hint">Модель получает вопрос в формате <span class="mono">вопрос: ...|ответ:</span> и продолжает ответ сама. Она знает только то, что было в учебной тетради.</p>
+          </div>
+          <button class="btn ghost" id="btn-clear-chat" type="button">Очистить чат</button>
+        </div>
+        <div class="warn chat-lock" id="chat-lock">Сначала обучи модель во вкладке «Учим». Без обучения ответы будут случайными.</div>
+        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <div class="chat-suggest" id="chat-suggest" aria-label="Известные вопросы"></div>
+        <div class="chat-input-row">
+          <input type="text" id="chat-input" spellcheck="false" autocomplete="off" placeholder="Напиши вопрос, например: как дела" aria-label="Вопрос для чата">
+          <button class="btn primary" id="btn-chat-send" type="button">Отправить</button>
+        </div>
+        <p class="note"><span class="ico">i</span><span>Каждый вопрос отправляется отдельно. Если вопроса не было в тетради, модель может ответить случайно — это хороший повод добавить пример и дообучить её.</span></p>
+      </div>
+
+      <div class="stack">
+        <div class="panel">
+          <h2>Что знает модель</h2>
+          <p class="hint">Это вопросы из текущей тетради. Нажми на вопрос, чтобы сразу отправить его модели.</p>
+          <div class="chat-known" id="chat-known"></div>
+          <div class="note"><span class="ico">i</span><span>Ответ генерируется жадно, до символа <span class="mono">|</span>. Это стабильный режим: модель выбирает самый вероятный следующий символ.</span></div>
+        </div>
+        <div class="panel">
+          <h2>Проверь обучение</h2>
+          <p class="hint">Сначала спроси то, чему модель училась. Потом задай незнакомый вопрос и посмотри, что получится.</p>
+          <div class="row-actions">
+            <button class="btn ghost" id="btn-chat-goto-train" type="button">← В «Учим»</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <b>TinyLLM Песочница</b> — один HTML-файл. Вся модель, обучение и визуализация считаются локально в браузере; страница ничего не отправляет в сеть.
+    Это учебная игрушка: настоящие LLM используют subword-токены, много слоёв и голов внимания. Идея та же — предсказывать следующий токен.
+  </footer>
+</main>
+
+<!-- ================= ГИД ================= -->
+<div class="modal" id="guide" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+  <div class="modal-card guide-card">
+    <div class="guide-step" id="guide-step">1 / 4</div>
+    <h2 id="guide-title">Это настоящая модель</h2>
+    <p id="guide-text">Не картинка и не имитация. Крошечная нейросеть правда учится предсказывать следующий символ — прямо у тебя в браузере.</p>
+    <div class="guide-dots" id="guide-dots"></div>
+    <div class="row-actions end">
+      <button class="btn ghost" id="guide-skip" type="button">Пропустить</button>
+      <button class="btn primary" id="guide-next" type="button">Дальше →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= СЛОВАРИК ================= -->
+<div class="modal" id="help" role="dialog" aria-modal="true" aria-labelledby="help-title">
+  <div class="modal-card wide">
+    <div class="modal-head">
+      <div>
+        <h2 id="help-title">Словарик</h2>
+        <p class="small muted" style="margin-top:3px">Коротко о том, что происходит на экране.</p>
+      </div>
+      <button class="modal-close" id="btn-close-help" type="button" aria-label="Закрыть">×</button>
+    </div>
+    <div class="glossary" id="glossary"></div>
+    <div class="row-actions" style="margin-top:16px">
+      <button class="btn" id="btn-show-guide" type="button">Показать гид</button>
+      <button class="btn ghost" id="btn-self-test" type="button">Проверить модель</button>
+      <span class="spacer"></span>
+      <span class="small dim">тесты считаются локально</span>
+    </div>
+  </div>
+</div>
+
+<div class="viz-tooltip" id="viz-tooltip"></div>
+<div class="toast-wrap" id="toasts" aria-live="polite"></div>
+
+<script>
+'use strict';
+(() => {
+/* ============================================================
+   0. Утилиты
+   ============================================================ */
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const fmtInt = (n) => Number.isFinite(n) ? Math.round(n).toLocaleString('ru-RU') : '—';
+const fmtNum = (n, d = 2) => Number.isFinite(n) ? Number(n).toFixed(d) : '—';
+const fmtPct = (x, d = 1) => Number.isFinite(x) ? (100 * x).toFixed(d) + '%' : '—';
+const fmtBytes = (b) => {
+  if (!Number.isFinite(b)) return '—';
+  if (b < 1024) return Math.round(b) + ' Б';
+  if (b < 1024 * 1024) return (b / 1024).toFixed(b < 10 * 1024 ? 1 : 0) + ' КБ';
+  return (b / (1024 * 1024)).toFixed(2) + ' МБ';
+};
+const displayChar = (c) => c === ' ' ? '␣' : c === '\n' ? '↵' : c;
+const clampText = (s, n = 14) => s.length <= n ? s : s.slice(0, n) + '…';
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+function mulberry32(seed) {
+  let a = (seed >>> 0) || 1;
+  return function () {
+    a |= 0;
+    a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function gaussian(rng) {
+  let u = 0, v = 0;
+  while (u === 0) u = rng();
+  while (v === 0) v = rng();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+function debounce(fn, ms) {
+  let t = 0;
+  return function (...args) {
+    clearTimeout(t);
+    t = setTimeout(() => fn.apply(this, args), ms);
+  };
+}
+function downloadText(filename, text, type = 'application/json') {
+  const blob = new Blob([text], { type: type + ';charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1500);
+}
+function toast(message, kind = '') {
+  const wrap = $('#toasts');
+  if (!wrap) return;
+  const t = el('div', 'toast ' + kind, message);
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.opacity = '0';
+    t.style.transform = 'translateY(6px)';
+    t.style.transition = 'opacity .22s, transform .22s';
+    setTimeout(() => t.remove(), 260);
+  }, 3600);
+}
+function setText(node, text) {
+  if (node && node.textContent !== String(text)) node.textContent = String(text);
+}
+
+/* ============================================================
+   1. Символы, датасеты, словарик
+   ============================================================ */
+// 34 символа (пробел + 33 буквы) + 7 пунктуации + 10 цифр + 5 операторов = 56.
+// Порядок важен: ползунок словаря берёт префикс.
+const MASTER_CHARSET =
+  ' абвгдеёжзийклмнопрстуфхцчшщъыьэюя' +
+  '.,!?:;|' +
+  '0123456789' +
+  '*+=-/';
+const UNK_ID = 0;
+const RUN_COLORS = ['#5eead4', '#fbbf24', '#a78bfa', '#f472b6', '#60a5fa'];
+
+const DATASET_HEADER = 'вопрос: |ответ:';
+
+const PRESETS = {
+  chat: {
+    name: 'Общение',
+    rows: [
+      'привет|привет',
+      'как дела|хорошо',
+      'как ты|нормально',
+      'как тебя зовут|тини',
+      'что ты умеешь|отвечать',
+      'два плюс два|четыре',
+      'три плюс три|шесть',
+      'какой день|хороший',
+      'ты робот|нет',
+      'ты человек|нет',
+      'где ты живёшь|в браузере',
+      'что такое нейросеть|модель',
+      'как учиться|повторять',
+      'что ты любишь|цифры',
+      'пока|пока',
+      'доброе утро|доброе утро',
+      'добрый вечер|добрый вечер',
+      'спокойной ночи|спокойной ночи',
+      'как погода|хорошая',
+      'как настроение|отличное',
+      'сколько тебе лет|ноль',
+      'кто тебя создал|школьники',
+      'что дальше|учиться',
+      'ты устал|нет'
+    ]
+  },
+  multiply: {
+    name: 'Умножение',
+    rows: (() => {
+      const a = [];
+      for (let x = 1; x <= 9; x++) for (let y = 1; y <= 9; y++) a.push(x + '*' + y + '|' + (x * y));
+      return a;
+    })()
+  },
+  capitals: {
+    name: 'Столицы',
+    rows: [
+      'россия|москва', 'франция|париж', 'япония|токио', 'германия|берлин',
+      'италия|рим', 'испания|мадрид', 'канада|оттава', 'бразилия|бразилиа',
+      'египет|каир', 'китай|пекин', 'индия|дели', 'норвегия|осло',
+      'швеция|стокгольм', 'финляндия|хельсинки', 'польша|варшава'
+    ]
+  },
+  custom: {
+    name: 'Свой',
+    rows: ['кошка|мяу', 'собака|гав', 'корова|му', 'овца|бе', 'утка|кря', 'лягушка|ква']
+  }
+};
+
+const PARAM_LABELS = {
+  token: 'Эмбеддинги токенов',
+  pos: 'Эмбеддинги позиций',
+  wq: 'Wq — запросы',
+  wk: 'Wk — ключи',
+  wv: 'Wv — значения',
+  w1: 'FFN: вход → скрытый',
+  w2: 'FFN: скрытый → выход',
+  out: 'Выходной слой',
+  ln1g: 'LayerNorm 1: gamma',
+  ln1b: 'LayerNorm 1: beta',
+  ln2g: 'LayerNorm 2: gamma',
+  ln2b: 'LayerNorm 2: beta'
+};
+
+const GLOSSARY = [
+  ['Токен', 'Единица текста для модели. Здесь токен — один символ: буква, пробел или знак.'],
+  ['Словарь', 'Список токенов, которые модель вообще умеет различать. Всё остальное превращается в UNK.'],
+  ['UNK', 'Unknown — «неизвестный символ». Если символа нет в словаре, модель видит вместо него UNK.'],
+  ['Эмбеддинг', 'Числовой вектор, которым модель описывает токен. Похожие по смыслу токены могут оказаться рядом.'],
+  ['Контекст', 'Сколько последних символов модель видит, когда предсказывает следующий.'],
+  ['Внимание', 'Механизм «кто на кого смотрит»: модель решает, какие прошлые токены важны для текущего.'],
+  ['Causal mask', 'Запрет подглядывать в будущее. Внимание смотрит только на текущий и прошлые токены.'],
+  ['Softmax', 'Превращает сырые оценки (логиты) в вероятности, которые в сумме дают 100%.'],
+  ['Loss', 'Ошибка: насколько модель удивилась правильному ответу. Меньше — лучше.'],
+  ['Эпоха', 'Один полный проход по всем примерам датасета.'],
+  ['Параметр', 'Одно число внутри модели, которое она подкручивает во время обучения.'],
+  ['Adam', 'Алгоритм, который решает, насколько сильно менять каждый параметр.'],
+  ['Переобучение', 'Модель выучила примеры наизусть, но плохо обобщает на новые.'],
+  ['Температура', 'Насколько случайно выбирать следующий токен. 0 — всегда самый вероятный.'],
+  ['Top-k', 'Оставить только k самых вероятных вариантов, остальные отбросить.'],
+  ['PCA', 'Способ сжать многомерные векторы до двух осей, чтобы нарисовать карту.']
+];
+
+const GUIDE_STEPS = [
+  {
+    title: 'Это настоящая модель',
+    text: 'Не картинка и не имитация. Крошечная нейросеть правда учится предсказывать следующий символ — прямо у тебя в браузере. Ничего не скачивается и не отправляется в сеть.'
+  },
+  {
+    title: 'Собери учебную тетрадь',
+    text: 'Кнопки «+ Общение», «+ Умножение» и «+ Столицы» добавляют примеры в тетрадь. Формат простой: одна строка — вопрос|ответ. Постепенно модель может выучить несколько тем сразу.'
+  },
+  {
+    title: 'Настрой словарь и модель',
+    text: 'Словарь — сколько разных символов знает модель. Уменьши его до 20 и посмотри, как цифры и знаки превратятся в UNK. Эмбеддинг и контекст — размер и «память» модели. Больше D — больше параметров и лучше удержание разных тем.'
+  },
+  {
+    title: 'Учи и проверяй',
+    text: 'Нажми «Учить» — только теперь начнётся обучение. Потом открой «Предсказываем»: там два поля и живой пузырь следующего токена. А в «Чате» спроси модель как настоящего мини-бота.'
+  }
+];
+
+/* ============================================================
+   2. Токенизатор
+   ============================================================ */
+class Tokenizer {
+  constructor(charset) {
+    this.charset = charset;
+    this.map = new Map();
+    for (let i = 0; i < charset.length; i++) this.map.set(charset[i], i + 1);
+  }
+  get vocabSize() { return this.charset.length + 1; }
+  encode(text) {
+    const ids = [];
+    for (const ch of String(text).toLowerCase()) {
+      const id = this.map.get(ch);
+      ids.push(id === undefined ? UNK_ID : id);
+    }
+    return ids;
+  }
+  decode(ids) {
+    let s = '';
+    for (const id of ids) s += this.charOf(id);
+    return s;
+  }
+  charOf(id) {
+    if (id === UNK_ID) return '�';
+    return this.charset[id - 1] !== undefined ? this.charset[id - 1] : '?';
+  }
+  isKnown(id) { return id > 0 && id <= this.charset.length; }
+}
+
+/* ============================================================
+   3. Матричные операции на Float32Array
+   ============================================================ */
+function mm(A, B, C, M, K, N) {
+  // C[M,N] = A[M,K] * B[K,N]
+  C.fill(0, 0, M * N);
+  for (let i = 0; i < M; i++) {
+    const ao = i * K, co = i * N;
+    for (let k = 0; k < K; k++) {
+      const a = A[ao + k];
+      if (a === 0) continue;
+      const bo = k * N;
+      for (let j = 0; j < N; j++) C[co + j] += a * B[bo + j];
+    }
+  }
+}
+function mmAtB(A, B, C, M, K, N) {
+  // C[K,N] = A[M,K]^T * B[M,N]
+  C.fill(0, 0, K * N);
+  for (let i = 0; i < M; i++) {
+    const ao = i * K, bo = i * N;
+    for (let k = 0; k < K; k++) {
+      const a = A[ao + k];
+      if (a === 0) continue;
+      const co = k * N;
+      for (let j = 0; j < N; j++) C[co + j] += a * B[bo + j];
+    }
+  }
+}
+function mmABt(A, B, C, M, K, N) {
+  // C[M,N] = A[M,K] * B[N,K]^T
+  C.fill(0, 0, M * N);
+  for (let i = 0; i < M; i++) {
+    const ao = i * K, co = i * N;
+    for (let j = 0; j < N; j++) {
+      const bo = j * K;
+      let s = 0;
+      for (let k = 0; k < K; k++) s += A[ao + k] * B[bo + k];
+      C[co + j] = s;
+    }
+  }
+}
+function softmaxCausal(scores, attn, L) {
+  for (let i = 0; i < L; i++) {
+    const row = i * L;
+    let max = -Infinity;
+    for (let j = 0; j <= i; j++) if (scores[row + j] > max) max = scores[row + j];
+    let sum = 0;
+    for (let j = 0; j <= i; j++) {
+      const e = Math.exp(scores[row + j] - max);
+      attn[row + j] = e;
+      sum += e;
+    }
+    const inv = 1 / sum;
+    for (let j = 0; j <= i; j++) attn[row + j] *= inv;
+    for (let j = i + 1; j < L; j++) attn[row + j] = 0;
+  }
+}
+function softmaxRow(src, offset, n, out) {
+  let max = -Infinity;
+  for (let i = 0; i < n; i++) if (src[offset + i] > max) max = src[offset + i];
+  let sum = 0;
+  for (let i = 0; i < n; i++) {
+    const e = Math.exp(src[offset + i] - max);
+    out[i] = e;
+    sum += e;
+  }
+  const inv = 1 / sum;
+  for (let i = 0; i < n; i++) out[i] *= inv;
+}
+function layerNormForward(x, gamma, beta, out, xhat, invStd, L, D) {
+  const eps = 1e-5;
+  for (let i = 0; i < L; i++) {
+    const row = i * D;
+    let mean = 0;
+    for (let j = 0; j < D; j++) mean += x[row + j];
+    mean /= D;
+    let variance = 0;
+    for (let j = 0; j < D; j++) {
+      const d = x[row + j] - mean;
+      variance += d * d;
+    }
+    variance /= D;
+    const inv = 1 / Math.sqrt(variance + eps);
+    invStd[i] = inv;
+    for (let j = 0; j < D; j++) {
+      const xh = (x[row + j] - mean) * inv;
+      xhat[row + j] = xh;
+      out[row + j] = xh * gamma[j] + beta[j];
+    }
+  }
+}
+function layerNormBackward(xhat, invStd, gamma, dOut, dx, dGamma, dBeta, L, D) {
+  for (let i = 0; i < L; i++) {
+    const row = i * D;
+    let sumG = 0, sumGX = 0;
+    for (let j = 0; j < D; j++) {
+      const dy = dOut[row + j];
+      const g = dy * gamma[j];
+      sumG += g;
+      sumGX += g * xhat[row + j];
+      dGamma[j] += dy * xhat[row + j];
+      dBeta[j] += dy;
+    }
+    const inv = invStd[i];
+    const meanG = sumG / D;
+    const meanGX = sumGX / D;
+    for (let j = 0; j < D; j++) {
+      const g = dOut[row + j] * gamma[j];
+      dx[row + j] = inv * (g - meanG - xhat[row + j] * meanGX);
+    }
+  }
+}
+
+/* ============================================================
+   4. Модель: 1 блок, 1 голова, causal attention
+   ============================================================ */
+class TinyModel {
+  constructor({ charset, embed, context, seed }) {
+    this.charset = charset;
+    this.V = charset.length + 1;
+    this.D = embed;
+    this.T = context;
+    this.seed = seed >>> 0;
+    this.clip = 1.0;
+
+    const defs = [
+      ['token', this.V, this.D],
+      ['pos', this.T, this.D],
+      ['wq', this.D, this.D],
+      ['wk', this.D, this.D],
+      ['wv', this.D, this.D],
+      ['w1', this.D, 4 * this.D],
+      ['w2', 4 * this.D, this.D],
+      ['out', this.D, this.V],
+      ['ln1g', 1, this.D],
+      ['ln1b', 1, this.D],
+      ['ln2g', 1, this.D],
+      ['ln2b', 1, this.D]
+    ];
+    const specs = {};
+    let offset = 0;
+    for (const [key, rows, cols] of defs) {
+      const size = rows * cols;
+      specs[key] = { key, rows, cols, offset, size };
+      offset += size;
+    }
+    this.specs = specs;
+    this.total = offset;
+
+    this.params = new Float32Array(offset);
+    this.grad = new Float32Array(offset);
+    this.m = new Float32Array(offset);
+    this.v = new Float32Array(offset);
+    this.view = {};
+    this.gview = {};
+    this.mview = {};
+    this.vview = {};
+    for (const k in specs) {
+      const s = specs[k];
+      this.view[k] = this.params.subarray(s.offset, s.offset + s.size);
+      this.gview[k] = this.grad.subarray(s.offset, s.offset + s.size);
+      this.mview[k] = this.m.subarray(s.offset, s.offset + s.size);
+      this.vview[k] = this.v.subarray(s.offset, s.offset + s.size);
+    }
+    this.t = 0;
+    this.L = 0;
+    this.initWeights();
+    this.allocBuffers();
+  }
+
+  initWeights() {
+    const rng = mulberry32(this.seed || 1);
+    const normal = (key, scale) => {
+      const a = this.view[key];
+      for (let i = 0; i < a.length; i++) a[i] = gaussian(rng) * scale;
+    };
+    normal('token', 0.09);
+    normal('pos', 0.02);
+    const xavier = (fanIn, fanOut) => Math.sqrt(2 / (fanIn + fanOut));
+    normal('wq', xavier(this.D, this.D));
+    normal('wk', xavier(this.D, this.D));
+    normal('wv', xavier(this.D, this.D));
+    normal('w1', xavier(this.D, 4 * this.D));
+    normal('w2', xavier(4 * this.D, this.D));
+    normal('out', xavier(this.D, this.V));
+    this.view.ln1g.fill(1); this.view.ln1b.fill(0);
+    this.view.ln2g.fill(1); this.view.ln2b.fill(0);
+  }
+
+  allocBuffers() {
+    const { T, D, V } = this;
+    const F = 4 * D;
+    const f = (n) => new Float32Array(n);
+    this.x = f(T * D);
+    this.q = f(T * D);
+    this.k = f(T * D);
+    this.attnV = f(T * D);
+    this.scores = f(T * T);
+    this.attn = f(T * T);
+    this.attnOut = f(T * D);
+    this.x1 = f(T * D);
+    this.n1 = f(T * D);
+    this.n1xhat = f(T * D);
+    this.n1inv = f(T);
+    this.hPre = f(T * F);
+    this.h = f(T * F);
+    this.ffOut = f(T * D);
+    this.x2 = f(T * D);
+    this.n2 = f(T * D);
+    this.n2xhat = f(T * D);
+    this.n2inv = f(T);
+    this.logits = f(T * V);
+    this.probs = f(V);
+    this.rowProbs = f(V);
+
+    // backward
+    this.dlogits = f(T * V);
+    this.dn2 = f(T * D);
+    this.dx2 = f(T * D);
+    this.dn1 = f(T * D);
+    this.dx1 = f(T * D);
+    this.dh = f(T * F);
+    this.dx = f(T * D);
+    this.dAttnOut = f(T * D);
+    this.dV = f(T * D);
+    this.dQ = f(T * D);
+    this.dK = f(T * D);
+    this.dA = f(T * T);
+    this.dS = f(T * T);
+    this.tmpD = f(T * D);
+    this.tmpF = f(T * F);
+  }
+
+  forward(tokens, L) {
+    const { D, V, T } = this;
+    const F = 4 * D;
+    const P = this.params, S = this.specs;
+    const x = this.x, q = this.q, k = this.k, v = this.attnV;
+    this.L = L;
+
+    for (let t = 0; t < L; t++) {
+      let tok = tokens[t] | 0;
+      if (tok < 0 || tok >= V) tok = UNK_ID;
+      const to = S.token.offset + tok * D;
+      const po = S.pos.offset + t * D;
+      const xo = t * D;
+      for (let e = 0; e < D; e++) x[xo + e] = P[to + e] + P[po + e];
+    }
+
+    mm(x, this.view.wq, q, L, D, D);
+    mm(x, this.view.wk, k, L, D, D);
+    mm(x, this.view.wv, v, L, D, D);
+
+    mmABt(q, k, this.scores, L, D, L);
+    const scale = 1 / Math.sqrt(D);
+    for (let i = 0; i < L; i++) {
+      const row = i * L;
+      for (let j = 0; j < L; j++) {
+        this.scores[row + j] = j <= i ? this.scores[row + j] * scale : -1e9;
+      }
+    }
+    softmaxCausal(this.scores, this.attn, L);
+    mm(this.attn, v, this.attnOut, L, L, D);
+
+    for (let i = 0; i < L * D; i++) this.x1[i] = x[i] + this.attnOut[i];
+    layerNormForward(this.x1, this.view.ln1g, this.view.ln1b, this.n1, this.n1xhat, this.n1inv, L, D);
+
+    mm(this.n1, this.view.w1, this.hPre, L, D, F);
+    for (let i = 0; i < L * F; i++) this.h[i] = this.hPre[i] > 0 ? this.hPre[i] : 0;
+    mm(this.h, this.view.w2, this.ffOut, L, F, D);
+
+    for (let i = 0; i < L * D; i++) this.x2[i] = this.n1[i] + this.ffOut[i];
+    layerNormForward(this.x2, this.view.ln2g, this.view.ln2b, this.n2, this.n2xhat, this.n2inv, L, D);
+
+    mm(this.n2, this.view.out, this.logits, L, D, V);
+    softmaxRow(this.logits, (L - 1) * V, V, this.probs);
+    return this;
+  }
+
+  computeGrad(tokens) {
+    const { D, V, T } = this;
+    const F = 4 * D;
+    const L = Math.min(tokens.length, T);
+    if (L < 2) return null;
+    this.forward(tokens, L);
+
+    const count = L - 1;
+    const dlog = this.dlogits;
+    dlog.fill(0, 0, L * V);
+    let loss = 0, correct = 0;
+    for (let t = 0; t < count; t++) {
+      let target = tokens[t + 1] | 0;
+      if (target < 0 || target >= V) target = UNK_ID;
+      softmaxRow(this.logits, t * V, V, this.rowProbs);
+      loss += -Math.log(this.rowProbs[target] + 1e-9);
+      let best = 0, bestP = -1;
+      for (let j = 0; j < V; j++) {
+        if (this.rowProbs[j] > bestP) { bestP = this.rowProbs[j]; best = j; }
+      }
+      if (best === target) correct++;
+      const base = t * V;
+      for (let j = 0; j < V; j++) dlog[base + j] = this.rowProbs[j] / count;
+      dlog[base + target] -= 1 / count;
+    }
+    loss /= count;
+
+    const G = this.grad;
+    G.fill(0);
+
+    // output
+    mmAtB(this.n2, dlog, this.gview.out, L, D, V);
+    mmABt(dlog, this.view.out, this.dn2, L, V, D);
+
+    // LayerNorm 2
+    layerNormBackward(this.n2xhat, this.n2inv, this.view.ln2g, this.dn2,
+      this.dx2, this.gview.ln2g, this.gview.ln2b, L, D);
+
+    // residual x2 = n1 + f
+    this.dn1.set(this.dx2.subarray(0, L * D), 0);
+
+    // FFN
+    mmAtB(this.h, this.dx2, this.gview.w2, L, F, D);
+    mmABt(this.dx2, this.view.w2, this.dh, L, D, F);
+    for (let i = 0; i < L * F; i++) if (this.h[i] <= 0) this.dh[i] = 0;
+    mmAtB(this.n1, this.dh, this.gview.w1, L, D, F);
+    mmABt(this.dh, this.view.w1, this.tmpD, L, F, D);
+    for (let i = 0; i < L * D; i++) this.dn1[i] += this.tmpD[i];
+
+    // LayerNorm 1
+    layerNormBackward(this.n1xhat, this.n1inv, this.view.ln1g, this.dn1,
+      this.dx1, this.gview.ln1g, this.gview.ln1b, L, D);
+
+    // residual x1 = x + attnOut
+    this.dx.set(this.dx1.subarray(0, L * D), 0);
+    this.dAttnOut.set(this.dx1.subarray(0, L * D), 0);
+
+    // attention
+    mmAtB(this.attn, this.dAttnOut, this.dV, L, L, D);
+    mmABt(this.dAttnOut, this.attnV, this.dA, L, D, L);
+
+    const invScale = 1 / Math.sqrt(D);
+    for (let i = 0; i < L; i++) {
+      const row = i * L;
+      let sum = 0;
+      for (let j = 0; j <= i; j++) sum += this.dA[row + j] * this.attn[row + j];
+      for (let j = 0; j <= i; j++) {
+        this.dS[row + j] = this.attn[row + j] * (this.dA[row + j] - sum) * invScale;
+      }
+      for (let j = i + 1; j < L; j++) this.dS[row + j] = 0;
+    }
+
+    mm(this.dS, this.k, this.dQ, L, L, D);
+    mmAtB(this.dS, this.q, this.dK, L, L, D);
+
+    mmAtB(this.x, this.dQ, this.gview.wq, L, D, D);
+    mmAtB(this.x, this.dK, this.gview.wk, L, D, D);
+    mmAtB(this.x, this.dV, this.gview.wv, L, D, D);
+
+    mmABt(this.dQ, this.view.wq, this.tmpD, L, D, D);
+    for (let i = 0; i < L * D; i++) this.dx[i] += this.tmpD[i];
+    mmABt(this.dK, this.view.wk, this.tmpD, L, D, D);
+    for (let i = 0; i < L * D; i++) this.dx[i] += this.tmpD[i];
+    mmABt(this.dV, this.view.wv, this.tmpD, L, D, D);
+    for (let i = 0; i < L * D; i++) this.dx[i] += this.tmpD[i];
+
+    // embeddings
+    for (let t = 0; t < L; t++) {
+      let tok = tokens[t] | 0;
+      if (tok < 0 || tok >= V) tok = UNK_ID;
+      const to = tok * D, po = t * D, xo = t * D;
+      for (let e = 0; e < D; e++) {
+        const g = this.dx[xo + e];
+        this.gview.token[to + e] += g;
+        this.gview.pos[po + e] += g;
+      }
+    }
+
+    return { loss, correct, count };
+  }
+
+  applyAdam(lr) {
+    const G = this.grad, P = this.params, M = this.m, Vv = this.v;
+    let norm = 0;
+    for (let i = 0; i < this.total; i++) norm += G[i] * G[i];
+    norm = Math.sqrt(norm);
+    if (!Number.isFinite(norm)) return false;
+    const scale = norm > this.clip ? this.clip / norm : 1;
+    this.t += 1;
+    const b1 = 0.9, b2 = 0.999, eps = 1e-8;
+    const c1 = 1 - Math.pow(b1, this.t);
+    const c2 = 1 - Math.pow(b2, this.t);
+    for (let i = 0; i < this.total; i++) {
+      const g = G[i] * scale;
+      M[i] = b1 * M[i] + (1 - b1) * g;
+      Vv[i] = b2 * Vv[i] + (1 - b2) * g * g;
+      P[i] -= lr * (M[i] / c1) / (Math.sqrt(Vv[i] / c2) + eps);
+    }
+    G.fill(0);
+    return true;
+  }
+
+  trainStep(tokens, lr) {
+    const r = this.computeGrad(tokens);
+    if (!r) return null;
+    if (!Number.isFinite(r.loss)) return { error: true, loss: r.loss, correct: 0, count: r.count };
+    const ok = this.applyAdam(lr);
+    if (!ok) return { error: true, loss: r.loss, correct: 0, count: r.count };
+    return r;
+  }
+
+  lossOnly(tokens) {
+    const L = Math.min(tokens.length, this.T);
+    if (L < 2) return NaN;
+    this.forward(tokens, L);
+    const V = this.V;
+    let loss = 0;
+    for (let t = 0; t < L - 1; t++) {
+      let target = tokens[t + 1] | 0;
+      if (target < 0 || target >= V) target = UNK_ID;
+      softmaxRow(this.logits, t * V, V, this.rowProbs);
+      loss += -Math.log(this.rowProbs[target] + 1e-9);
+    }
+    return loss / (L - 1);
+  }
+
+  predict(tokens, withAttention = false) {
+    const L = Math.max(1, Math.min(tokens.length, this.T));
+    const ids = tokens.slice(tokens.length - L);
+    if (!ids.length) ids.push(1);
+    this.forward(ids, ids.length);
+    const V = this.V;
+    const probs = Array.from(this.probs);
+    const order = Array.from({ length: V }, (_, i) => i).sort((a, b) => probs[b] - probs[a]);
+    const top = order.slice(0, Math.min(10, V)).map((id) => ({ id, p: probs[id] }));
+    let attn = null;
+    if (withAttention) {
+      const n = ids.length;
+      attn = new Float32Array(n * n);
+      attn.set(this.attn.subarray(0, n * n));
+    }
+    return { ids, L: ids.length, probs, top, order, attn };
+  }
+
+  generate(tokens, maxNew, temperature = 0, topK = 1) {
+    let cur = tokens.slice(-this.T);
+    if (!cur.length) cur = [1];
+    const stopId = this.charset.indexOf('|') >= 0 ? this.charset.indexOf('|') + 1 : -1;
+    const out = [];
+    for (let n = 0; n < maxNew; n++) {
+      const info = this.predict(cur, false);
+      let next;
+      if (temperature <= 0.01 || topK <= 1) {
+        next = info.order[0];
+      } else {
+        const k = Math.max(1, Math.min(topK, info.order.length));
+        const arr = info.order.slice(0, k).map((id) => ({ id, p: info.probs[id] }));
+        const weights = arr.map((x) => Math.pow(Math.max(0, x.p), 1 / temperature));
+        let sum = 0;
+        for (const w of weights) sum += w;
+        let r = Math.random() * sum;
+        next = arr[arr.length - 1].id;
+        for (let i = 0; i < arr.length; i++) {
+          r -= weights[i];
+          if (r <= 0) { next = arr[i].id; break; }
+        }
+      }
+      if (next === stopId) break;
+      cur.push(next);
+      if (cur.length > this.T) cur.shift();
+      out.push(next);
+    }
+    return out;
+  }
+
+  memBytes() { return this.total * 4; }
+}
+
+/* ============================================================
+   5. Состояние и DOM
+   ============================================================ */
+const E = {
+  statModel: $('#stat-model'),
+  statEpoch: $('#stat-epoch'),
+  statLoss: $('#stat-loss'),
+  statAcc: $('#stat-acc'),
+  statParams: $('#stat-params'),
+  statMem: $('#stat-mem'),
+  progressFill: $('#progress-fill'),
+  progressLabel: $('#progress-label'),
+  progressEta: $('#progress-eta'),
+  btnRun: $('#btn-run'),
+  btnPause: $('#btn-pause'),
+  btnSave: $('#btn-save'),
+  btnLoad: $('#btn-load'),
+  btnHelp: $('#btn-help'),
+  fileLoad: $('#file-load'),
+
+  cfgVocab: $('#cfg-vocab'),
+  cfgEmbed: $('#cfg-embed'),
+  cfgContext: $('#cfg-context'),
+  cfgLr: $('#cfg-lr'),
+  cfgEpochs: $('#cfg-epochs'),
+  cfgSeed: $('#cfg-seed'),
+  lblVocab: $('#lbl-vocab'),
+  lblEmbed: $('#lbl-embed'),
+  lblContext: $('#lbl-context'),
+  lblLr: $('#lbl-lr'),
+  lblEpochs: $('#lbl-epochs'),
+  lblSeed: $('#lbl-seed'),
+  paramSummary: $('#param-summary'),
+  vocabPreview: $('#vocab-preview'),
+  vocabWarn: $('#vocab-warn'),
+  btnReset: $('#btn-reset'),
+  btnSeedRandom: $('#btn-seed-random'),
+
+  presets: $('#presets'),
+  datasetName: $('#dataset-name'),
+  datasetText: $('#dataset-text'),
+  datasetInfo: $('#dataset-info'),
+  datasetWarn: $('#dataset-warn'),
+  btnApplyDataset: $('#btn-apply-dataset'),
+  btnClearDataset: $('#btn-clear-dataset'),
+  btnExportDataset: $('#btn-export-dataset'),
+  btnImportDataset: $('#btn-import-dataset'),
+  fileDataset: $('#file-dataset'),
+
+  btnExpVocab: $('#btn-exp-vocab'),
+  btnExpModel: $('#btn-exp-model'),
+  btnExpOverfit: $('#btn-exp-overfit'),
+
+  lossChart: $('#loss-chart'),
+  chartTooltip: $('#chart-tooltip'),
+  chartLegend: $('#chart-legend'),
+  chartStats: $('#chart-stats'),
+  chartBadge: $('#chart-badge'),
+  chartNote: $('#chart-note'),
+  btnDownloadChart: $('#btn-download-chart'),
+  btnClearChart: $('#btn-clear-chart'),
+
+  liveSamples: $('#live-samples'),
+  btnRefreshSamples: $('#btn-refresh-samples'),
+
+  memBarFill: $('#mem-bar-fill'),
+  memContent: $('#mem-content'),
+  memNote: $('#mem-note'),
+
+  questionInput: $('#question-input'),
+  answerInput: $('#answer-input'),
+  knowledgeHint: $('#knowledge-hint'),
+  insidePrompt: $('#inside-prompt'),
+  promptChips: $('#prompt-chips'),
+  top3: $('#top3'),
+  btnAppend: $('#btn-append'),
+  btnGenerateAnswer: $('#btn-generate-answer'),
+  btnSample: $('#btn-sample'),
+  btnClearPrompt: $('#btn-clear-prompt'),
+  btnGenerate: $('#btn-generate'),
+  btnStopGen: $('#btn-stop-gen'),
+  genGreedy: $('#gen-greedy'),
+  genCreative: $('#gen-creative'),
+  genTempTag: $('#gen-temp-tag'),
+  tempSlider: $('#temp-slider'),
+  topkSlider: $('#topk-slider'),
+  tempLabel: $('#temp-label'),
+  topkLabel: $('#topk-label'),
+  ctxNote: $('#ctx-note'),
+
+  chatLog: $('#chat-log'),
+  chatSuggest: $('#chat-suggest'),
+  chatInput: $('#chat-input'),
+  chatSend: $('#btn-chat-send'),
+  chatLock: $('#chat-lock'),
+  chatKnown: $('#chat-known'),
+  chatStatus: $('#chat-status'),
+  btnClearChat: $('#btn-clear-chat'),
+  btnChatGotoTrain: $('#btn-chat-goto-train'),
+
+  attnCanvas: $('#attn-canvas'),
+  attnBars: $('#attn-bars'),
+  attnGradient: $('#attn-gradient'),
+  archDiagram: $('#arch-diagram'),
+  pcaCanvas: $('#pca-canvas'),
+  embeddingDetail: $('#embedding-detail'),
+  weightsSelect: $('#weights-select'),
+  weightsCanvas: $('#weights-canvas'),
+  weightsStats: $('#weights-stats'),
+  weightsMin: $('#weights-min'),
+  weightsMax: $('#weights-max'),
+  weightsScaleNote: $('#weights-scale-note'),
+  weightsGradient: $('#weights-gradient'),
+  weightsLive: $('#weights-live'),
+
+  guide: $('#guide'),
+  guideStep: $('#guide-step'),
+  guideTitle: $('#guide-title'),
+  guideText: $('#guide-text'),
+  guideDots: $('#guide-dots'),
+  guideSkip: $('#guide-skip'),
+  guideNext: $('#guide-next'),
+  help: $('#help'),
+  btnCloseHelp: $('#btn-close-help'),
+  btnShowGuide: $('#btn-show-guide'),
+  btnSelfTest: $('#btn-self-test'),
+  glossary: $('#glossary'),
+  vizTooltip: $('#viz-tooltip')
+};
+
+const state = {
+  config: { vocab: 56, embed: 16, context: 48, lr: 0.005, epochs: 200, seed: 42 },
+  dataset: normalizeDataset(PRESETS.chat.name, PRESETS.chat.rows),
+  model: null,
+  tokenizer: null,
+  dataOrder: [],
+  dataIndex: 0,
+  epoch: 0,
+  step: 0,
+  targetEpoch: 200,
+  training: false,
+  rafId: 0,
+  epochLoss: 0,
+  epochTokens: 0,
+  epochCorrect: 0,
+  lastLoss: NaN,
+  lastAcc: NaN,
+  bestLoss: Infinity,
+  lastUI: 0,
+  lastEpochUI: 0,
+  lastSamples: 0,
+  lastPredictUI: 0,
+  lastPca: 0,
+  lastWeights: 0,
+  currentRun: null,
+  historyRuns: [],
+  hiddenRuns: new Set(),
+  question: '',
+  answer: '',
+  lastPredict: null,
+  activeTab: 'train',
+  selectedToken: 1,
+  generationTimer: 0,
+  revealTimer: 0,
+  guideStep: 0,
+  guideAutoStart: true,
+  runStartTime: 0,
+  runStartEpoch: 0,
+  chartGeom: null,
+  pcaPoints: [],
+  pcaTargets: [],
+  pcaPrev1: null,
+  pcaPrev2: null,
+  pcaAnim: 0,
+  weightKey: 'token',
+  weightHover: null,
+  attnHover: null,
+  pcaHover: null,
+  attnInfo: null,
+  top3Info: [],
+  busyGenerate: false,
+  chatMessages: [],
+  chatBusy: false,
+  savedFileBytes: 0
+};
+let runSeq = 0;
+
+/* ============================================================
+   6. Данные: нормализация, метрики, парсинг
+   ============================================================ */
+function cleanQuestionText(value) {
+  return String(value == null ? '' : value)
+    .replace(/\r/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase();
+}
+
+function cleanAnswerText(value) {
+  return String(value == null ? '' : value)
+    .replace(/\r/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function modelPrompt(question, answer = '') {
+  return `вопрос: ${cleanQuestionText(question)}|ответ:${cleanAnswerText(answer)}`;
+}
+
+function trainingLine(pair) {
+  return `вопрос: ${pair.q}|ответ:${pair.a}`;
+}
+
+function rawPairLine(pair) {
+  return `${pair.q}|${pair.a}`;
+}
+
+function datasetToTxt(dataset) {
+  const rows = [DATASET_HEADER];
+  for (const pair of dataset.pairs) rows.push(rawPairLine(pair));
+  return rows.join('\n');
+}
+
+function parseDatasetRow(line) {
+  let s = String(line == null ? '' : line).replace(/\r/g, '').trim();
+  if (!s || s.startsWith('#')) return null;
+  if (/^вопрос\s*:\s*\|ответ\s*:\s*$/i.test(s)) return null;
+  if (s.includes('|')) {
+    let [q, a] = s.split('|', 2);
+    q = q.replace(/^вопрос\s*:\s*/i, '');
+    a = a.replace(/^ответ\s*:\s*/i, '');
+    q = cleanQuestionText(q);
+    a = cleanAnswerText(a);
+    if (!q && !a) return null;
+    if (!q || !a) return { invalid: true, raw: s };
+    return { q, a };
+  }
+  // Совместимость со старыми датасетами вида «5*8=40» или «россия=москва».
+  const eq = s.indexOf('=');
+  if (eq > 0 && eq < s.length - 1) {
+    return {
+      q: cleanQuestionText(s.slice(0, eq)),
+      a: cleanAnswerText(s.slice(eq + 1))
+    };
+  }
+  return { invalid: true, raw: s };
+}
+
+function parseRows(rows) {
+  const pairs = [];
+  const invalid = [];
+  const seen = new Set();
+  for (const raw of rows) {
+    if (typeof raw !== 'string') {
+      invalid.push(String(raw));
+      continue;
+    }
+    const item = parseDatasetRow(raw);
+    if (!item) continue;
+    if (item.invalid) {
+      invalid.push(item.raw);
+      continue;
+    }
+    const key = item.q + '|' + item.a;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    pairs.push(item);
+  }
+  return { pairs, invalid };
+}
+
+function normalizeDataset(name, rows) {
+  const parsed = parseRows(Array.isArray(rows) ? rows : []);
+  return {
+    name: name || 'Свой',
+    pairs: parsed.pairs,
+    examples: parsed.pairs.map(rawPairLine),
+    samples: parsed.pairs.slice(0, 3).map((p) => modelPrompt(p.q, '')),
+    invalid: parsed.invalid
+  };
+}
+
+function parseDatasetText(text) {
+  const raw = String(text == null ? '' : text).replace(/\r/g, '').trim();
+  if (!raw) return { name: '', pairs: [], examples: [], invalid: [] };
+  let name = '';
+  let rows;
+  if (raw[0] === '[' || raw[0] === '{') {
+    let obj;
+    try { obj = JSON.parse(raw); } catch (e) { throw new Error('Не получилось разобрать JSON: ' + e.message); }
+    if (Array.isArray(obj)) rows = obj;
+    else if (obj && Array.isArray(obj.examples)) { rows = obj.examples; name = obj.name || ''; }
+    else if (obj && Array.isArray(obj.data)) { rows = obj.data; name = obj.name || ''; }
+    else throw new Error('В JSON нужен массив examples или сам массив строк');
+  } else {
+    rows = raw.split(/\r?\n/);
+  }
+  const parsed = parseRows(rows);
+  if (!parsed.pairs.length && parsed.invalid.length) {
+    throw new Error('Нет строк в формате «вопрос|ответ». Пример: 5*8|40');
+  }
+  return {
+    name: name || 'Свой',
+    pairs: parsed.pairs,
+    examples: parsed.pairs.map(rawPairLine),
+    invalid: parsed.invalid
+  };
+}
+
+function datasetMetrics(examples, vocab, context) {
+  const charset = MASTER_CHARSET.slice(0, vocab);
+  const known = new Set(charset);
+  const used = new Set();
+  const missing = new Set();
+  let upper = 0, truncated = 0, short = 0, chars = 0;
+  let minLen = Infinity, maxLen = 0;
+  for (const line of examples) {
+    const lower = line.toLowerCase();
+    chars += line.length;
+    minLen = Math.min(minLen, line.length);
+    maxLen = Math.max(maxLen, line.length);
+    if (line.length > context) truncated++;
+    if (line.length < 2) short++;
+    for (let i = 0; i < line.length; i++) {
+      if (line[i] !== lower[i]) upper++;
+    }
+    for (const ch of lower) {
+      used.add(ch);
+      if (!known.has(ch)) missing.add(ch);
+    }
+  }
+  return {
+    count: examples.length,
+    chars,
+    minLen: minLen === Infinity ? 0 : minLen,
+    maxLen,
+    upper,
+    truncated,
+    short,
+    used: Array.from(used),
+    missing: Array.from(missing)
+  };
+}
+
+function charList(chars, limit = 14) {
+  const shown = chars.slice(0, limit).map(displayChar).join(' ');
+  return chars.length > limit ? shown + ' …' : shown;
+}
+
+/* ============================================================
+   7. Кривая обучения
+   ============================================================ */
+function makeRun() {
+  const m = state.model;
+  const number = runSeq + 1;
+  const color = RUN_COLORS[runSeq % RUN_COLORS.length];
+  const label = m ? `#${number} V${m.V}·D${m.D}·T${m.T}` : `#${number}`;
+  runSeq++;
+  return { id: runSeq, color, label, points: [], best: Infinity };
+}
+
+function allRuns() {
+  const arr = state.historyRuns.slice();
+  if (state.currentRun) arr.push(state.currentRun);
+  return arr;
+}
+
+function visibleRuns() {
+  return allRuns().filter((r) => !state.hiddenRuns.has(r.id));
+}
+
+function drawLossChart() {
+  const canvas = E.lossChart;
+  const wrap = canvas.parentElement;
+  if (!canvas || !wrap) return;
+  const cw = Math.max(280, wrap.clientWidth || 600);
+  const ch = Math.max(180, wrap.clientHeight || 286);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(cw * dpr) || canvas.height !== Math.round(ch * dpr)) {
+    canvas.width = Math.round(cw * dpr);
+    canvas.height = Math.round(ch * dpr);
+    canvas.style.width = cw + 'px';
+    canvas.style.height = ch + 'px';
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, cw, ch);
+
+  const padL = 46, padR = 12, padT = 12, padB = 26;
+  const plotW = cw - padL - padR;
+  const plotH = ch - padT - padB;
+  const runs = visibleRuns();
+  const pts = [];
+  let xMax = 10, yMax = 1;
+  for (const r of runs) {
+    for (const p of r.points) {
+      if (Number.isFinite(p.e)) xMax = Math.max(xMax, p.e);
+      if (Number.isFinite(p.l)) yMax = Math.max(yMax, p.l);
+    }
+  }
+  if (state.model) yMax = Math.max(yMax, Math.log(state.model.V) * 1.12);
+  yMax = Math.max(yMax * 1.06, 0.5);
+
+  ctx.font = '10px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 1;
+
+  // grid
+  for (let g = 0; g <= 4; g++) {
+    const y = padT + (plotH * g) / 4;
+    ctx.strokeStyle = 'rgba(145,165,200,.10)';
+    ctx.beginPath();
+    ctx.moveTo(padL, y + .5);
+    ctx.lineTo(padL + plotW, y + .5);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(145,165,200,.62)';
+    ctx.textAlign = 'right';
+    const val = yMax * (1 - g / 4);
+    ctx.fillText(val.toFixed(val >= 10 ? 0 : 2), padL - 7, y);
+  }
+  for (let g = 0; g <= 2; g++) {
+    const x = padL + (plotW * g) / 2;
+    ctx.strokeStyle = 'rgba(145,165,200,.07)';
+    ctx.beginPath();
+    ctx.moveTo(x + .5, padT);
+    ctx.lineTo(x + .5, padT + plotH);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(145,165,200,.52)';
+    ctx.textAlign = g === 0 ? 'left' : g === 2 ? 'right' : 'center';
+    ctx.fillText(String(Math.round(xMax * (g / 2))), x, padT + plotH + 13);
+  }
+
+  const xOf = (e) => padL + (Math.max(0, e) / xMax) * plotW;
+  const yOf = (l) => padT + (1 - clamp(l / yMax, 0, 1)) * plotH;
+
+  // baseline
+  if (state.model) {
+    const base = Math.log(state.model.V);
+    const by = yOf(base);
+    ctx.save();
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(251,191,36,.55)';
+    ctx.beginPath();
+    ctx.moveTo(padL, by);
+    ctx.lineTo(padL + plotW, by);
+    ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = 'rgba(251,191,36,.8)';
+    ctx.textAlign = 'left';
+    ctx.font = '9px ' + getComputedStyle(document.body).fontFamily;
+    ctx.fillText('случайно ln(V)=' + base.toFixed(2), padL + 6, by - 7);
+  }
+
+  if (!pts.length && runs.every((r) => r.points.length === 0)) {
+    ctx.fillStyle = 'rgba(145,165,200,.6)';
+    ctx.textAlign = 'center';
+    ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+    ctx.fillText('Нажми «Учить» — здесь появится кривая', padL + plotW / 2, padT + plotH / 2);
+  }
+
+  for (const r of runs) {
+    if (!r.points.length) continue;
+    ctx.strokeStyle = r.color;
+    ctx.globalAlpha = r === state.currentRun ? 1 : 0.62;
+    ctx.lineWidth = r === state.currentRun ? 2.4 : 1.5;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    let started = false;
+    for (const p of r.points) {
+      if (!Number.isFinite(p.l)) continue;
+      const x = xOf(p.e), y = yOf(p.l);
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+      pts.push({ run: r, p, x, y });
+    }
+    ctx.stroke();
+    if (r.points.length === 1) {
+      const p = r.points[0];
+      ctx.fillStyle = r.color;
+      ctx.beginPath();
+      ctx.arc(xOf(p.e), yOf(p.l), 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    const last = r.points[r.points.length - 1];
+    if (last && r === state.currentRun) {
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = r.color;
+      ctx.beginPath();
+      ctx.arc(xOf(last.e), yOf(last.l), 3.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(7,12,23,.9)';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  state.chartGeom = { padL, padT, plotW, plotH, xMax, yMax, pts, cw, ch };
+}
+
+function updateChartLegend() {
+  const runs = allRuns();
+  const frag = document.createDocumentFragment();
+  for (const r of runs) {
+    const last = r.points[r.points.length - 1];
+    const item = el('button', 'legend-item' + (state.hiddenRuns.has(r.id) ? ' off' : ''));
+    item.type = 'button';
+    item.title = 'Показать/скрыть прогон';
+    const dot = el('i', 'legend-dot');
+    dot.style.background = r.color;
+    item.appendChild(dot);
+    item.appendChild(document.createTextNode(
+      r === state.currentRun && state.training ? r.label + ' · live' : r.label + (last ? ' · ' + fmtNum(last.l, 2) : '')
+    ));
+    item.addEventListener('click', () => {
+      if (state.hiddenRuns.has(r.id)) state.hiddenRuns.delete(r.id);
+      else state.hiddenRuns.add(r.id);
+      drawLossChart();
+      updateChartLegend();
+    });
+    frag.appendChild(item);
+  }
+  E.chartLegend.replaceChildren(frag);
+  const n = runs.length;
+  setText(E.chartNote, n ? `прогонов: ${n} / 5` : '');
+  setText(E.chartBadge, 'loss');
+}
+
+function kpi(k, v, cls = '') {
+  const d = el('div', 'kpi');
+  d.appendChild(el('span', 'k', k));
+  d.appendChild(el('span', 'v ' + cls, v));
+  return d;
+}
+
+function updateChartStats() {
+  const frag = document.createDocumentFragment();
+  const last = state.lastLoss;
+  const lastAcc = state.lastAcc;
+  frag.appendChild(kpi('loss', fmtNum(last, 3), Number.isFinite(last) && last < 1 ? 'good' : ''));
+  frag.appendChild(kpi('точность', fmtPct(lastAcc, 0)));
+  frag.appendChild(kpi('лучший loss', fmtNum(state.bestLoss === Infinity ? NaN : state.bestLoss, 3)));
+  frag.appendChild(kpi('эпоха', state.epoch + (state.training ? '…' : '')));
+  E.chartStats.replaceChildren(frag);
+}
+
+function chartTooltipMove(ev) {
+  const geom = state.chartGeom;
+  if (!geom || !state.chartGeom.pts.length) {
+    E.chartTooltip.style.display = 'none';
+    return;
+  }
+  const rect = E.lossChart.getBoundingClientRect();
+  const mx = ev.clientX - rect.left, my = ev.clientY - rect.top;
+  let best = null, bestD = 28;
+  for (const item of geom.pts) {
+    const d = Math.hypot(item.x - mx, item.y - my);
+    if (d < bestD) { bestD = d; best = item; }
+  }
+  if (!best) {
+    E.chartTooltip.style.display = 'none';
+    return;
+  }
+  E.chartTooltip.style.display = 'block';
+  E.chartTooltip.textContent = `${best.run.label} · эпоха ${best.p.e} · loss ${fmtNum(best.p.l, 3)} · acc ${fmtPct(best.p.a, 0)}`;
+  const x = clamp(mx + 12, 6, geom.cw - 180);
+  const y = clamp(my - 30, 4, geom.ch - 36);
+  E.chartTooltip.style.left = x + 'px';
+  E.chartTooltip.style.top = y + 'px';
+}
+
+function downloadChart() {
+  const src = E.lossChart;
+  if (!src || !src.width) return;
+  const c = document.createElement('canvas');
+  c.width = src.width;
+  c.height = src.height;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#0b1426';
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.drawImage(src, 0, 0);
+  const a = document.createElement('a');
+  a.href = c.toDataURL('image/png');
+  a.download = 'tiny-llm-loss.png';
+  a.click();
+}
+
+/* ============================================================
+   8. Словарь, датасет, память
+   ============================================================ */
+function currentVocabPreview() {
+  return clamp(parseInt(E.cfgVocab.value, 10) || state.config.vocab, 15, 56);
+}
+function currentContextPreview() {
+  return clamp(parseInt(E.cfgContext.value, 10) || state.config.context, 8, 64);
+}
+
+function updateVocabPreview() {
+  const vocab = currentVocabPreview();
+  const context = currentContextPreview();
+  const used = new Set();
+  for (const pair of state.dataset.pairs) {
+    for (const ch of trainingLine(pair).toLowerCase()) used.add(ch);
+  }
+  const frag = document.createDocumentFragment();
+  const unk = el('span', 'vchar unk', '�');
+  unk.title = 'UNK: сюда попадают все незнакомые символы. id 0';
+  frag.appendChild(unk);
+  for (let i = 0; i < MASTER_CHARSET.length; i++) {
+    const ch = MASTER_CHARSET[i];
+    const on = i < vocab;
+    const missing = used.has(ch) && !on;
+    const d = el('span', 'vchar' + (on ? '' : ' off') + (ch === ' ' ? ' space' : '') + (missing ? ' missing' : ''), displayChar(ch));
+    d.title = `id ${i + 1}` + (on ? '' : ' · выключен, символ станет UNK');
+    frag.appendChild(d);
+  }
+  E.vocabPreview.replaceChildren(frag);
+
+  const charset = new Set(MASTER_CHARSET.slice(0, vocab));
+  const missing = [];
+  for (const ch of used) if (!charset.has(ch)) missing.push(ch);
+  if (missing.length) {
+    E.vocabWarn.className = 'warn show bad';
+    E.vocabWarn.textContent = `В датасете есть символы вне словаря: ${charList(missing)}. Они станут UNK — модель не сможет их выучить. Подними словарь.`;
+  } else if (vocab < MASTER_CHARSET.length) {
+    E.vocabWarn.className = 'warn show';
+    E.vocabWarn.textContent = `Все символы датасета в словаре. Отключено ${MASTER_CHARSET.length - vocab} символов — если они встретятся в тексте, станут UNK.`;
+  } else {
+    E.vocabWarn.className = 'warn';
+    E.vocabWarn.textContent = '';
+  }
+  setText(E.lblVocab, `${vocab} символов · ${vocab + 1} токенов`);
+  setText(E.paramSummary, `V${vocab + 1} · D${parseInt(E.cfgEmbed.value, 10) || state.config.embed} · T${context}`);
+  setText(E.ctxNote, context);
+}
+
+function updateDatasetMeta() {
+  let parsed = null;
+  let err = null;
+  try { parsed = parseDatasetText(E.datasetText.value); } catch (e) { err = e; }
+  const vocab = currentVocabPreview();
+  const context = currentContextPreview();
+  if (err) {
+    E.datasetInfo.textContent = '';
+    E.datasetWarn.className = 'warn show bad';
+    E.datasetWarn.textContent = err.message;
+    return;
+  }
+  const lines = parsed.pairs.map(trainingLine);
+  const m = datasetMetrics(lines, vocab, context);
+  setText(E.datasetInfo,
+    `${m.count} примеров · ${m.minLen}–${m.maxLen} символов после шаблона · ${fmtInt(m.chars)} символов всего`);
+  const warnings = [];
+  if (parsed.invalid.length) {
+    const shown = parsed.invalid.slice(0, 2).map((x) => `«${clampText(x, 34)}»`).join(', ');
+    warnings.push(`${parsed.invalid.length} строк не в формате вопрос|ответ и будут пропущены: ${shown}`);
+  }
+  if (m.missing.length) warnings.push(`вне словаря: ${charList(m.missing)} → UNK`);
+  if (m.upper) warnings.push(`${m.upper} заглавных букв будут приведены к нижнему регистру`);
+  if (m.truncated) warnings.push(`${m.truncated} примеров длиннее контекста (${context}) будут обрезаны`);
+  if (m.short) warnings.push(`${m.short} примеров короче 2 символов будут пропущены`);
+  if (!m.count) warnings.push('в тетради пока нет примеров — добавь готовый набор или впиши строки вручную');
+  if (warnings.length) {
+    E.datasetWarn.className = 'warn show' + (parsed.invalid.length ? ' bad' : '');
+    E.datasetWarn.textContent = warnings.join(' · ');
+  } else {
+    E.datasetWarn.className = 'warn show ok';
+    E.datasetWarn.textContent = `Тетрадь в порядке: ${m.count} примеров, все символы в словаре.`;
+  }
+}
+
+function updatePresetButtons() {
+  const current = new Set(state.dataset.pairs.map((p) => p.q + '|' + p.a));
+  $$('.preset-btn', E.presets).forEach((b) => {
+    const preset = PRESETS[b.dataset.preset];
+    if (!preset) return;
+    const rows = parseRows(preset.rows).pairs;
+    const included = rows.length > 0 && rows.every((p) => current.has(p.q + '|' + p.a));
+    b.classList.toggle('active', included);
+    b.title = included ? 'Все примеры этого набора уже в тетради' : 'Добавить примеры в тетрадь';
+  });
+}
+
+function updateMemory() {
+  const m = state.model;
+  if (!m) {
+    E.memContent.replaceChildren();
+    E.memBarFill.style.width = '0%';
+    return;
+  }
+  const weights = m.total * 4;
+  const grad = m.total * 4;
+  const adam = m.total * 8;
+  const T = m.T, D = m.D, V = m.V;
+  const activations = (T * D * 14 + T * T * 2 + T * 4 * D * 2 + T * V) * 4;
+  const total = weights + grad + adam + activations;
+  const rows = [
+    ['Параметры', fmtInt(m.total)],
+    ['Веса, FP32', fmtBytes(weights)],
+    ['Градиенты', fmtBytes(grad)],
+    ['Adam (m + v)', fmtBytes(adam)],
+    ['Активации, оценка', fmtBytes(activations)],
+    ['Итого в работе', fmtBytes(total)]
+  ];
+  const frag = document.createDocumentFragment();
+  for (const [k, v] of rows) {
+    const r = el('div', 'mem-row');
+    r.appendChild(el('span', 'k', k));
+    r.appendChild(el('span', 'v', v));
+    frag.appendChild(r);
+  }
+  E.memContent.replaceChildren(frag);
+  const gpt = 6 * 1024 * 1024 * 1024;
+  const w = clamp((Math.log10(total + 1) / Math.log10(gpt)) * 100, 2, 100);
+  E.memBarFill.style.width = w.toFixed(1) + '%';
+  const ratio = Math.round(1.5e9 / m.total);
+  E.memNote.textContent = `Для сравнения: GPT-2 — 1.5 млрд параметров и около 6 ГБ в FP32. Наша модель примерно в ${fmtInt(ratio)} раз меньше по числу параметров. Шкала сверху логарифмическая.`;
+  setText(E.statParams, fmtInt(m.total));
+  setText(E.statMem, fmtBytes(weights));
+}
+
+/* ============================================================
+   9. Статус и прогресс
+   ============================================================ */
+function updateStatus() {
+  const m = state.model;
+  if (!m) {
+    setText(E.statModel, '—');
+    setText(E.statEpoch, '0');
+    setText(E.statLoss, '—');
+    setText(E.statAcc, '—');
+    setText(E.statParams, '—');
+    setText(E.statMem, '—');
+    E.progressFill.style.width = '0%';
+    setText(E.progressLabel, 'модель ещё не создана');
+    setText(E.progressEta, '');
+    return;
+  }
+  setText(E.statModel, `V${m.V} · D${m.D} · T${m.T}`);
+  setText(E.statEpoch, `${state.epoch} / ${state.targetEpoch}`);
+  setText(E.statLoss, fmtNum(state.lastLoss, 3));
+  setText(E.statAcc, fmtPct(state.lastAcc, 0));
+  setText(E.statParams, fmtInt(m.total));
+  setText(E.statMem, fmtBytes(m.total * 4));
+
+  const frac = state.dataOrder.length ? state.dataIndex / state.dataOrder.length : 0;
+  const cur = state.epoch + (state.training ? frac : 0);
+  const pct = state.targetEpoch > 0 ? clamp(cur / state.targetEpoch, 0, 1) : 0;
+  E.progressFill.style.width = (pct * 100).toFixed(1) + '%';
+
+  let label;
+  if (state.training) label = `обучаю · эпоха ${state.epoch} из ${state.targetEpoch}`;
+  else if (state.epoch > 0) label = `пауза · эпоха ${state.epoch} из ${state.targetEpoch}`;
+  else label = 'готов к запуску';
+  setText(E.progressLabel, label);
+
+  let eta = '';
+  if (state.training && state.epoch > state.runStartEpoch && state.runStartTime) {
+    const done = state.epoch - state.runStartEpoch;
+    const elapsed = performance.now() - state.runStartTime;
+    const left = Math.max(0, state.targetEpoch - state.epoch);
+    const sec = (elapsed / done) * left / 1000;
+    eta = sec >= 1 ? `осталось ~${Math.ceil(sec)} с` : 'почти готово';
+  } else if (!state.training && state.epoch > 0 && state.epoch >= state.targetEpoch) {
+    eta = 'готово';
+  }
+  setText(E.progressEta, eta);
+
+  const lbl = E.btnPause.querySelector('.lbl');
+  if (lbl) {
+    if (state.training) lbl.textContent = 'Пауза';
+    else if (state.epoch > 0) lbl.textContent = 'Продолжить';
+    else lbl.textContent = 'Учить';
+  }
+  E.btnPause.firstChild.textContent = state.training ? '⏸ ' : '▶ ';
+}
+
+function syncConfigInputs() {
+  const c = state.config;
+  E.cfgVocab.value = c.vocab;
+  E.cfgEmbed.value = c.embed;
+  E.cfgContext.value = c.context;
+  E.cfgLr.value = c.lr;
+  E.cfgEpochs.value = c.epochs;
+  E.cfgSeed.value = c.seed;
+  setText(E.lblEmbed, String(c.embed));
+  setText(E.lblContext, `${c.context} символов`);
+  setText(E.lblLr, Number(c.lr).toFixed(4));
+  setText(E.lblEpochs, String(c.epochs));
+  setText(E.lblSeed, String(c.seed));
+  updateVocabPreview();
+  if (state.model) {
+    E.topkSlider.max = String(state.model.V);
+    if (parseInt(E.topkSlider.value, 10) > state.model.V) E.topkSlider.value = String(state.model.V);
+  }
+}
+
+function currentPrompt() {
+  return modelPrompt(state.question, state.answer);
+}
+
+function syncPromptInputs() {
+  if (E.questionInput.value !== state.question) E.questionInput.value = state.question;
+  if (E.answerInput.value !== state.answer) E.answerInput.value = state.answer;
+  if (state.activeTab === 'inside' && document.activeElement !== E.insidePrompt) {
+    E.insidePrompt.value = currentPrompt();
+  }
+}
+
+function isKnownQuestion(question) {
+  const q = cleanQuestionText(question);
+  if (!q) return false;
+  return state.dataset.pairs.some((p) => p.q === q);
+}
+
+function updateKnowledgeHint() {
+  const q = cleanQuestionText(state.question);
+  if (!q) {
+    E.knowledgeHint.className = 'warn knowledge-hint';
+    E.knowledgeHint.textContent = '';
+    return;
+  }
+  if (isKnownQuestion(q)) {
+    E.knowledgeHint.className = 'warn show ok knowledge-hint';
+    E.knowledgeHint.textContent = 'Этот вопрос есть в тетради. Если ответ странный — модели нужно ещё немного обучения.';
+  } else {
+    E.knowledgeHint.className = 'warn show knowledge-hint';
+    E.knowledgeHint.textContent = 'Такого вопроса нет в тетради. Модель может ответить случайно — добавь пример и обучи её.';
+  }
+}
+
+/* ============================================================
+   10. Живые примеры
+   ============================================================ */
+function updateLiveSamples(force = false) {
+  if (!state.model || !state.tokenizer) return;
+  const now = performance.now();
+  if (!force && now - state.lastSamples < 850) return;
+  state.lastSamples = now;
+  const prompts = (state.dataset.samples && state.dataset.samples.length)
+    ? state.dataset.samples.slice(0, 3)
+    : [' '];
+  const frag = document.createDocumentFragment();
+  for (const p of prompts) {
+    const d = el('div', 'sample');
+    const ps = el('span', 'prompt', p);
+    d.appendChild(ps);
+    const ids = state.tokenizer.encode(p);
+    const out = state.model.generate(ids.length ? ids : [1], 16, 0, 1);
+    const genText = state.tokenizer.decode(out);
+    const gs = el('span', 'gen' + (genText.includes('�') ? ' unk' : ''), genText);
+    d.appendChild(gs);
+    frag.appendChild(d);
+  }
+  E.liveSamples.replaceChildren(frag);
+}
+
+/* ============================================================
+   11. Жизненный цикл модели и обучение
+   ============================================================ */
+function prepareData() {
+  const T = state.config.context;
+  const list = [];
+  let truncated = 0, short = 0;
+  const eosId = state.tokenizer.encode('|')[0];
+  for (const pair of state.dataset.pairs) {
+    let ids = state.tokenizer.encode(trainingLine(pair));
+    if (ids.length < T && eosId > 0 && ids[ids.length - 1] !== eosId) ids.push(eosId);
+    if (ids.length > T) { ids = ids.slice(0, T); truncated++; }
+    if (ids.length < 2) { short++; continue; }
+    list.push(ids);
+  }
+  state.dataOrder = list;
+  state.dataIndex = 0;
+  return { count: list.length, truncated, short };
+}
+
+function shuffleData() {
+  const arr = state.dataOrder;
+  const rng = mulberry32((state.config.seed + state.epoch * 7919 + 17) >>> 0);
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1));
+    const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+  }
+  state.dataIndex = 0;
+}
+
+function resetModel({ start = false, reason = '', keepRun = true } = {}) {
+  pauseTraining(false);
+  if (keepRun && state.currentRun && state.currentRun.points.length >= 2) {
+    state.historyRuns.push(state.currentRun);
+    if (state.historyRuns.length > 4) state.historyRuns.shift();
+  }
+  const c = state.config;
+  c.vocab = clamp(Math.round(c.vocab), 15, 56);
+  c.embed = clamp(Math.round(c.embed / 2) * 2, 4, 24);
+  c.context = clamp(Math.round(c.context / 4) * 4, 8, 64);
+  const charset = MASTER_CHARSET.slice(0, c.vocab);
+  state.tokenizer = new Tokenizer(charset);
+  state.model = new TinyModel({ charset, embed: c.embed, context: c.context, seed: c.seed });
+  state.epoch = 0;
+  state.step = 0;
+  state.targetEpoch = c.epochs;
+  state.epochLoss = 0;
+  state.epochTokens = 0;
+  state.epochCorrect = 0;
+  state.lastLoss = NaN;
+  state.lastAcc = NaN;
+  state.bestLoss = Infinity;
+  state.runStartTime = 0;
+  state.runStartEpoch = 0;
+  state.lastSamples = 0;
+  state.lastEpochUI = 0;
+  state.lastPredictUI = 0;
+  state.lastPca = 0;
+  state.lastWeights = 0;
+  state.pcaPrev1 = null;
+  state.pcaPrev2 = null;
+  state.pcaPoints = [];
+  state.pcaHover = null;
+  state.weightHover = null;
+  state.attnHover = null;
+  state.chatMessages = [];
+  state.chatBusy = false;
+  state.currentRun = makeRun();
+  state.selectedToken = Math.min(1, state.model.V - 1);
+  const prep = prepareData();
+  shuffleData();
+  syncConfigInputs();
+  updateDatasetMeta();
+  updatePresetButtons();
+  updateMemory();
+  updateStatus();
+  updateChartLegend();
+  updateChartStats();
+  drawLossChart();
+  updateLiveSamples(true);
+  updateArchitecture();
+  refreshPrediction(true);
+  updatePca(true);
+  updateWeights(true);
+  updateChatPanel();
+  if (start) {
+    if (!prep.count) {
+      toast('В датасете нет примеров длиной 2+ символа', 'bad');
+    } else {
+      startTraining();
+    }
+  }
+  if (reason) toast(reason, 'ok');
+}
+
+function startTraining() {
+  if (!state.model) resetModel({ start: false });
+  if (!state.dataOrder.length) {
+    toast('Нет примеров для обучения. Проверь датасет.', 'bad');
+    return;
+  }
+  if (state.epoch >= state.targetEpoch) {
+    state.targetEpoch = state.epoch + state.config.epochs;
+  }
+  if (state.training) return;
+  state.training = true;
+  state.runStartTime = performance.now();
+  state.runStartEpoch = state.epoch;
+  state.lastUI = 0;
+  state.lastPredictUI = 0;
+  state.lastSamples = 0;
+  updateStatus();
+  updateChatPanel();
+  state.rafId = requestAnimationFrame(tickTraining);
+}
+
+function pauseTraining(showMessage = true) {
+  const was = state.training;
+  state.training = false;
+  if (state.rafId) cancelAnimationFrame(state.rafId);
+  state.rafId = 0;
+  updateStatus();
+  updateChartLegend();
+  updateChartStats();
+  drawLossChart();
+  if (was && showMessage) {
+    updateLiveSamples(true);
+    updateChatPanel();
+    if (state.activeTab === 'predict') refreshPrediction(false);
+    else if (state.activeTab === 'inside') {
+      refreshPrediction(true);
+      updatePca(true);
+      updateWeights(true);
+    }
+    const done = state.epoch >= state.targetEpoch;
+    toast(done
+      ? `Готово: ${state.epoch} эпох. Можно сохранить модель или продолжить обучение.`
+      : `Пауза на эпохе ${state.epoch}. Можно продолжить или сохранить модель.`, done ? 'ok' : '');
+  }
+}
+
+function finishEpoch() {
+  if (state.epochTokens > 0) {
+    const loss = state.epochLoss / state.epochTokens;
+    const acc = state.epochCorrect / state.epochTokens;
+    state.epoch += 1;
+    state.lastLoss = loss;
+    state.lastAcc = acc;
+    if (loss < state.bestLoss) state.bestLoss = loss;
+    if (state.currentRun) state.currentRun.points.push({ e: state.epoch, l: loss, a: acc });
+    const now = performance.now();
+    if (now - state.lastEpochUI > 150) {
+      state.lastEpochUI = now;
+      drawLossChart();
+      updateChartLegend();
+      updateChartStats();
+      updateStatus();
+    }
+  } else {
+    pauseTraining(false);
+    toast('Не удалось обучить ни одного примера: проверь датасет и контекст.', 'bad');
+    return false;
+  }
+  state.epochLoss = 0;
+  state.epochTokens = 0;
+  state.epochCorrect = 0;
+  shuffleData();
+  return true;
+}
+
+function tickTraining(now) {
+  if (!state.training) return;
+  const budget = performance.now();
+  while (state.training && performance.now() - budget < 25) {
+    if (state.epoch >= state.targetEpoch) {
+      pauseTraining(true);
+      break;
+    }
+    if (state.dataIndex >= state.dataOrder.length) {
+      if (!finishEpoch()) break;
+      if (state.epoch >= state.targetEpoch) {
+        pauseTraining(true);
+        break;
+      }
+      continue;
+    }
+    const tokens = state.dataOrder[state.dataIndex++];
+    const res = state.model.trainStep(tokens, state.config.lr);
+    if (!res) continue;
+    if (res.error) {
+      pauseTraining(false);
+      toast('Обучение разошлось (NaN). Уменьши learning rate и сбрось модель.', 'bad');
+      break;
+    }
+    state.step++;
+    state.epochLoss += res.loss * res.count;
+    state.epochTokens += res.count;
+    state.epochCorrect += res.correct;
+  }
+
+  if (now - state.lastUI > 110) {
+    state.lastUI = now;
+    updateStatus();
+    updateChartStats();
+  }
+  if (now - state.lastSamples > 900 && state.activeTab !== 'inside') {
+    updateLiveSamples(false);
+  }
+  if (state.activeTab === 'predict' && now - state.lastPredictUI > 360) {
+    state.lastPredictUI = now;
+    refreshPrediction(false);
+  } else if (state.activeTab === 'inside') {
+    if (now - state.lastPredictUI > 520) {
+      state.lastPredictUI = now;
+      refreshPrediction(true);
+    }
+    if (now - state.lastPca > 1300) {
+      state.lastPca = now;
+      updatePca(false);
+    }
+    if (now - state.lastWeights > 1100 && E.weightsLive.checked) {
+      state.lastWeights = now;
+      updateWeights(false);
+    }
+  }
+
+  if (state.training) state.rafId = requestAnimationFrame(tickTraining);
+}
+
+/* ============================================================
+   12. Предсказание, токены и пузырь
+   ============================================================ */
+function eosTokenId() {
+  if (!state.tokenizer || state.tokenizer.charset.indexOf('|') < 0) return -1;
+  const id = state.tokenizer.encode('|')[0];
+  return id > 0 ? id : -1;
+}
+
+let promptTimer = 0;
+function schedulePrediction(withAttention = true, delay = 24) {
+  clearTimeout(promptTimer);
+  promptTimer = setTimeout(() => refreshPrediction(withAttention), delay);
+}
+
+function refreshPrediction(withAttention = true) {
+  if (!state.model || !state.tokenizer) {
+    E.promptChips.replaceChildren(el('span', 'small muted', 'Модель ещё не создана.'));
+    E.top3.replaceChildren();
+    return;
+  }
+  const prompt = (state.activeTab === 'inside' && withAttention) ? E.insidePrompt.value : currentPrompt();
+  let allIds = state.tokenizer.encode(prompt);
+  if (!allIds.length) allIds = [1];
+  const info = state.model.predict(allIds, withAttention);
+  state.lastPredict = info;
+  renderPromptChips(allIds, info);
+  renderTop3(info);
+  if (withAttention && info.attn) {
+    state.attnInfo = info;
+    renderAttention(info);
+    updateAttentionBars(info);
+  }
+  const topId = info.top.length ? info.top[0].id : -1;
+  E.btnAppend.disabled = !info.top.length || topId === UNK_ID || topId === eosTokenId();
+  E.btnSample.disabled = !info.top.length;
+  E.btnGenerateAnswer.disabled = !info.top.length;
+  if (state.activeTab === 'predict') updateKnowledgeHint();
+  state.lastPredictUI = performance.now();
+}
+
+function renderPromptChips(allIds, info) {
+  const frag = document.createDocumentFragment();
+  const contextStart = Math.max(0, allIds.length - info.L);
+  allIds.forEach((id, i) => {
+    const ch = state.tokenizer.charOf(id);
+    const t = el('span', 'tok' + (id === UNK_ID ? ' unk' : '') + (ch === ' ' ? ' space' : '') + (i < contextStart ? ' far' : ''));
+    t.title = `id ${id}` + (id === UNK_ID ? ' · нет в словаре' : '') + (i < contextStart ? ' · вне контекста' : '');
+    t.appendChild(el('span', 'ch', displayChar(ch)));
+    t.appendChild(el('span', 'id', String(id)));
+    frag.appendChild(t);
+  });
+
+  const top = info.top[0];
+  if (top) {
+    const ch = state.tokenizer.charOf(top.id);
+    const isEos = top.id === eosTokenId();
+    const key = top.id + ':' + top.p.toFixed(2);
+    const b = el('span', 'bubble' + (top.p < 0.35 ? ' unsure' : '') + (isEos ? ' eos' : '') + (state.lastBubbleKey !== key ? ' pop' : ''));
+    b.title = top.id === UNK_ID
+      ? 'UNK: символа нет в словаре. Нельзя дописать.'
+      : isEos ? 'Конец примера: модель считает, что строка закончилась.'
+      : 'Нажми, чтобы дописать этот токен';
+    b.setAttribute('role', 'button');
+    b.tabIndex = 0;
+    b.appendChild(el('span', 'cap', isEos ? 'конец' : 'next'));
+    b.appendChild(el('span', 'ch', displayChar(ch)));
+    b.appendChild(el('span', 'p', fmtPct(top.p, 1)));
+    const click = () => {
+      if (top.id === UNK_ID) toast('UNK нельзя дописать: этого символа нет в словаре.', 'warn');
+      else if (isEos) toast('Это конец примера (символ |). Модель закончила строку.', '');
+      else appendToken(top.id);
+    };
+    b.addEventListener('click', click);
+    b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); click(); } });
+    frag.appendChild(b);
+    state.lastBubbleKey = key;
+  }
+  E.promptChips.replaceChildren(frag);
+}
+
+function renderTop3(info) {
+  const frag = document.createDocumentFragment();
+  const top = info.top.slice(0, 3);
+  state.top3Info = top;
+  if (!top.length) {
+    E.top3.replaceChildren();
+    return;
+  }
+  for (const item of top) {
+    const row = el('div', 'top-row');
+    const isUnk = item.id === UNK_ID;
+    const isEos = item.id === eosTokenId();
+    row.title = isUnk ? 'UNK — нет в словаре' : isEos ? 'Конец примера' : 'Дописать этот токен';
+    row.appendChild(el('span', 'tc', displayChar(state.tokenizer.charOf(item.id))));
+    const bar = el('span', 'bar');
+    const fill = el('i');
+    fill.style.width = (item.p * 100).toFixed(1) + '%';
+    bar.appendChild(fill);
+    row.appendChild(bar);
+    row.appendChild(el('span', 'pc', fmtPct(item.p, 1)));
+    if (!isUnk && !isEos) {
+      row.setAttribute('role', 'button');
+      row.tabIndex = 0;
+      const add = () => appendToken(item.id);
+      row.addEventListener('click', add);
+      row.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); add(); }
+      });
+    } else {
+      row.style.opacity = '.7';
+    }
+    frag.appendChild(row);
+  }
+  E.top3.replaceChildren(frag);
+}
+
+function appendToken(id) {
+  if (!state.tokenizer || id === UNK_ID) return;
+  if (id === eosTokenId()) {
+    toast('Символ | — конец примера. Дальше модель уже не продолжает.', '');
+    return;
+  }
+  const ch = state.tokenizer.charOf(id);
+  state.answer += ch;
+  syncPromptInputs();
+  refreshPrediction(state.activeTab === 'inside');
+  if (state.activeTab === 'predict') {
+    E.answerInput.focus();
+    E.answerInput.setSelectionRange(state.answer.length, state.answer.length);
+  }
+}
+
+function sampleFromPrediction(info, temperature, topK) {
+  if (!info || !info.order || !info.order.length) return null;
+  if (temperature <= 0.01 || topK <= 1) return info.order[0];
+  const k = Math.max(1, Math.min(topK, info.order.length));
+  const arr = info.order.slice(0, k).map((id) => ({ id, p: info.probs[id] }));
+  const weights = arr.map((x) => Math.pow(Math.max(0, x.p), 1 / temperature));
+  let sum = 0;
+  for (const w of weights) sum += w;
+  if (!(sum > 0)) return arr[0].id;
+  let r = Math.random() * sum;
+  for (let i = 0; i < arr.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return arr[i].id;
+  }
+  return arr[arr.length - 1].id;
+}
+
+function samplePredicted() {
+  if (!state.lastPredict) return;
+  const temp = parseFloat(E.tempSlider.value);
+  const k = parseInt(E.topkSlider.value, 10);
+  const id = sampleFromPrediction(state.lastPredict, temp, k);
+  if (id === null) return;
+  if (id === UNK_ID) {
+    toast('Выпал UNK — попробуй ещё раз или подними температуру.', 'warn');
+    return;
+  }
+  if (id === eosTokenId()) {
+    toast('Выпал конец примера — модель считает строку законченной.', '');
+    return;
+  }
+  appendToken(id);
+}
+
+function clearPrompt() {
+  state.question = '';
+  state.answer = '';
+  syncPromptInputs();
+  refreshPrediction(state.activeTab === 'inside');
+  if (state.activeTab === 'predict') E.questionInput.focus();
+}
+
+function generateAnswerToField() {
+  if (!state.model || !state.tokenizer) {
+    toast('Сначала обучи модель во вкладке «Учим».', 'warn');
+    return;
+  }
+  const ids = state.tokenizer.encode(currentPrompt());
+  const out = state.model.generate(ids.length ? ids : [1], 40, 0, 1);
+  const text = state.tokenizer.decode(out);
+  if (!text) {
+    toast('Модель сразу поставила конец ответа. Попробуй другой вопрос или дообучи её.', '');
+    return;
+  }
+  state.answer += text;
+  syncPromptInputs();
+  refreshPrediction(false);
+  E.answerInput.focus();
+  E.answerInput.setSelectionRange(state.answer.length, state.answer.length);
+}
+
+function updateGenLabels() {
+  const temp = parseFloat(E.tempSlider.value);
+  const k = parseInt(E.topkSlider.value, 10);
+  setText(E.tempLabel, temp.toFixed(2));
+  setText(E.topkLabel, String(k));
+  setText(E.genTempTag, `T=${temp.toFixed(2)} · k=${k}`);
+}
+
+function renderGenBox(box, prompt, generated) {
+  const frag = document.createDocumentFragment();
+  frag.appendChild(el('span', 'prompt', prompt));
+  const gen = el('span', 'gen' + (generated.includes('�') ? ' unk' : ''), generated);
+  frag.appendChild(gen);
+  box.replaceChildren(frag);
+}
+
+function stopGeneration() {
+  if (state.revealTimer) clearInterval(state.revealTimer);
+  state.revealTimer = 0;
+  state.busyGenerate = false;
+  E.btnStopGen.disabled = true;
+  E.btnGenerate.disabled = false;
+  E.btnGenerate.textContent = '✨ Сгенерировать 30';
+  E.btnGenerate.classList.remove('pulse');
+}
+
+function generateCompare() {
+  if (!state.model || !state.tokenizer) {
+    toast('Сначала обучи модель во вкладке «Учим».', 'warn');
+    return;
+  }
+  stopGeneration();
+  state.busyGenerate = true;
+  E.btnStopGen.disabled = false;
+  E.btnGenerate.disabled = true;
+  E.btnGenerate.textContent = 'Генерация…';
+  const prompt = currentPrompt();
+  let ids = state.tokenizer.encode(prompt);
+  if (!ids.length) ids = [1];
+  const temp = parseFloat(E.tempSlider.value);
+  const k = parseInt(E.topkSlider.value, 10);
+  const greedyIds = state.model.generate(ids, 30, 0, 1);
+  const creativeIds = state.model.generate(ids, 30, Math.max(0.01, temp), k);
+  const greedy = state.tokenizer.decode(greedyIds);
+  const creative = state.tokenizer.decode(creativeIds);
+  let i = 0;
+  const tick = () => {
+    i += 1;
+    renderGenBox(E.genGreedy, prompt, greedy.slice(0, i));
+    renderGenBox(E.genCreative, prompt, creative.slice(0, i));
+    if (i >= Math.max(greedy.length, creative.length)) {
+      stopGeneration();
+      refreshPrediction(state.activeTab === 'inside');
+    }
+  };
+  renderGenBox(E.genGreedy, prompt, '');
+  renderGenBox(E.genCreative, prompt, '');
+  state.revealTimer = setInterval(tick, 45);
+  tick();
+}
+
+/* ============================================================
+   12b. Чат: настоящий инференс текущей модели
+   ============================================================ */
+function knownQuestions() {
+  const out = [];
+  const seen = new Set();
+  for (const pair of state.dataset.pairs) {
+    if (seen.has(pair.q)) continue;
+    seen.add(pair.q);
+    out.push(pair.q);
+  }
+  return out;
+}
+
+function addChatMessage(role, text, note = '') {
+  state.chatMessages.push({ role, text, note });
+}
+
+function renderChatLog() {
+  if (!E.chatLog) return;
+  const frag = document.createDocumentFragment();
+  if (!state.chatMessages.length) {
+    const empty = el('div', 'chat-empty');
+    empty.appendChild(el('div', '', 'Привет! Я крошечная модель.'));
+    empty.appendChild(el('div', '', 'Я знаю только примеры из учебной тетради. Спроси что-нибудь из известных вопросов.'));
+    frag.appendChild(empty);
+  } else {
+    for (const msg of state.chatMessages) {
+      const wrap = el('div', 'chat-msg ' + (msg.role === 'user' ? 'user' : 'model'));
+      wrap.appendChild(el('span', 'who', msg.role === 'user' ? 'ты' : 'модель'));
+      wrap.appendChild(el('div', 'bubble-text', msg.text || '…'));
+      if (msg.note) wrap.appendChild(el('div', 'chat-note', msg.note));
+      frag.appendChild(wrap);
+    }
+  }
+  E.chatLog.replaceChildren(frag);
+  E.chatLog.scrollTop = E.chatLog.scrollHeight;
+}
+
+function renderChatSuggestions() {
+  if (!E.chatSuggest) return;
+  const frag = document.createDocumentFragment();
+  const questions = knownQuestions().slice(0, 4);
+  for (const q of questions) {
+    const b = el('button', 'chat-chip', q);
+    b.type = 'button';
+    b.addEventListener('click', () => sendChatMessage(q));
+    frag.appendChild(b);
+  }
+  if (!questions.length) frag.appendChild(el('span', 'small dim', 'В тетради пока нет вопросов.'));
+  E.chatSuggest.replaceChildren(frag);
+}
+
+function renderChatKnown() {
+  if (!E.chatKnown) return;
+  const frag = document.createDocumentFragment();
+  const questions = knownQuestions();
+  if (!questions.length) {
+    frag.appendChild(el('div', 'empty', 'Добавь примеры в учебную тетрадь.'));
+  } else {
+    for (const q of questions) {
+      const b = el('button', '', q);
+      b.type = 'button';
+      b.title = 'Спросить модель';
+      b.addEventListener('click', () => sendChatMessage(q));
+      frag.appendChild(b);
+    }
+  }
+  E.chatKnown.replaceChildren(frag);
+}
+
+function updateChatPanel() {
+  if (!E.chatLog) return;
+  const trained = !!state.model && state.epoch > 0;
+  if (E.chatLock) {
+    E.chatLock.className = 'warn chat-lock' + (trained ? '' : ' show');
+  }
+  E.chatSend.disabled = !trained || state.chatBusy;
+  E.chatInput.disabled = !trained || state.chatBusy;
+  if (E.chatStatus) {
+    E.chatStatus.textContent = !state.model ? 'нет модели' : !trained ? 'не обучена' : state.training ? `учится · ${state.epoch}` : `эпоха ${state.epoch}`;
+  }
+  renderChatSuggestions();
+  renderChatKnown();
+  renderChatLog();
+}
+
+function answerFromModel(question) {
+  const ids = state.tokenizer.encode(modelPrompt(question, ''));
+  if (!ids.length) return '';
+  const out = state.model.generate(ids, 48, 0, 1);
+  return state.tokenizer.decode(out).trim();
+}
+
+function sendChatMessage(questionOverride) {
+  if (state.chatBusy) return;
+  if (!state.model || !state.tokenizer || state.epoch <= 0) {
+    toast('Сначала обучи модель во вкладке «Учим».', 'warn');
+    updateChatPanel();
+    return;
+  }
+  const raw = questionOverride == null ? E.chatInput.value : questionOverride;
+  const q = cleanQuestionText(raw);
+  if (!q) return;
+  const known = isKnownQuestion(q);
+  state.chatBusy = true;
+  addChatMessage('user', q);
+  E.chatInput.value = '';
+  renderChatLog();
+  updateChatPanel();
+  const answer = answerFromModel(q);
+  addChatMessage(
+    'model',
+    answer || '…',
+    known ? '' : 'Этого вопроса не было в тетради. Ответ может быть случайным — добавь пример и дообучи модель.'
+  );
+  state.chatBusy = false;
+  updateChatPanel();
+  E.chatInput.focus();
+}
+
+function clearChat() {
+  state.chatMessages = [];
+  state.chatBusy = false;
+  renderChatLog();
+  updateChatPanel();
+}
+
+/* ============================================================
+   13. Карта внимания
+   ============================================================ */
+function hexToRgb(hex) {
+  const h = hex.replace('#', '');
+  return [
+    parseInt(h.slice(0, 2), 16),
+    parseInt(h.slice(2, 4), 16),
+    parseInt(h.slice(4, 6), 16)
+  ];
+}
+function mixColor(a, b, t) {
+  const A = hexToRgb(a), B = hexToRgb(b);
+  const r = Math.round(A[0] + (B[0] - A[0]) * t);
+  const g = Math.round(A[1] + (B[1] - A[1]) * t);
+  const bl = Math.round(A[2] + (B[2] - A[2]) * t);
+  return `rgb(${r},${g},${bl})`;
+}
+function sequentialColor(t) {
+  t = clamp(t, 0, 1);
+  if (t < 0.5) return mixColor('#10203c', '#0e7490', t * 2);
+  if (t < 0.82) return mixColor('#0e7490', '#5eead4', (t - 0.5) / 0.32);
+  return mixColor('#5eead4', '#fde047', (t - 0.82) / 0.18);
+}
+function divergingColor(v) {
+  const t = clamp(v, -1, 1);
+  if (t < 0) return mixColor('#0b1426', '#3b82f6', Math.abs(t));
+  return mixColor('#0b1426', '#f97316', t);
+}
+
+function renderAttention(info) {
+  const canvas = E.attnCanvas;
+  const wrap = canvas.parentElement;
+  if (!canvas || !wrap) return;
+  const L = info ? info.ids.length : 0;
+  if (!info || !info.attn || L === 0) {
+    const w = 320, h = 160;
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    canvas.width = w * 2; canvas.height = h * 2;
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(2, 0, 0, 2, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#60749a';
+    ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center';
+    ctx.fillText('Введи строку выше', w / 2, h / 2);
+    return;
+  }
+  const cell = L <= 18 ? 23 : L <= 30 ? 17 : L <= 42 ? 13 : L <= 56 ? 10 : 8;
+  const padL = 38, padT = 28;
+  const W = padL + L * cell + 4;
+  const H = padT + L * cell + 4;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.font = Math.max(7, Math.min(10, cell - 3)) + 'px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textBaseline = 'middle';
+
+  // Подписи столбцов
+  for (let j = 0; j < L; j++) {
+    if (L > 40 && j % 2 === 1 && j !== L - 1) continue;
+    const ch = state.tokenizer.charOf(info.ids[j]);
+    ctx.fillStyle = '#8da2c6';
+    ctx.textAlign = 'center';
+    ctx.fillText(displayChar(ch), padL + j * cell + cell / 2, padT - 9);
+  }
+  // Подписи строк
+  for (let i = 0; i < L; i++) {
+    if (L > 40 && i % 2 === 1 && i !== L - 1) continue;
+    const ch = state.tokenizer.charOf(info.ids[i]);
+    ctx.fillStyle = '#8da2c6';
+    ctx.textAlign = 'right';
+    ctx.fillText(displayChar(ch), padL - 6, padT + i * cell + cell / 2);
+  }
+  // Клетки
+  for (let i = 0; i < L; i++) {
+    for (let j = 0; j < L; j++) {
+      const x = padL + j * cell;
+      const y = padT + i * cell;
+      if (j > i) {
+        ctx.fillStyle = 'rgba(255,255,255,.018)';
+        ctx.fillRect(x + .5, y + .5, cell - 1, cell - 1);
+        continue;
+      }
+      const w = info.attn[i * L + j];
+      ctx.fillStyle = sequentialColor(Math.sqrt(clamp(w, 0, 1)));
+      ctx.fillRect(x + .5, y + .5, cell - 1, cell - 1);
+    }
+  }
+  // Hover highlight
+  if (state.attnHover && state.attnHover.L === L) {
+    const { row, col } = state.attnHover;
+    ctx.strokeStyle = 'rgba(255,255,255,.85)';
+    ctx.lineWidth = 1.4;
+    ctx.strokeRect(padL + col * cell + .5, padT + row * cell + .5, cell - 1, cell - 1);
+    ctx.strokeStyle = 'rgba(255,255,255,.16)';
+    ctx.strokeRect(padL + .5, padT + row * cell + .5, L * cell - 1, cell - 1);
+    ctx.strokeRect(padL + col * cell + .5, padT + .5, cell - 1, L * cell - 1);
+  }
+  ctx.fillStyle = '#60749a';
+  ctx.font = '8px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textAlign = 'left';
+  ctx.fillText('запрос →', 2, padT + 6);
+  ctx.save();
+  ctx.translate(9, padT + L * cell / 2);
+  ctx.rotate(-Math.PI / 2);
+  ctx.textAlign = 'center';
+  ctx.fillText('ключ →', 0, 0);
+  ctx.restore();
+
+  state.attnGeom = { L, cell, padL, padT, W, H };
+  E.attnGradient.style.background = 'linear-gradient(90deg,#10203c,#0e7490,#5eead4,#fde047)';
+}
+
+function updateAttentionBars(info) {
+  if (!info || !info.ids || !info.attn) {
+    E.attnBars.replaceChildren();
+    return;
+  }
+  const L = info.ids.length;
+  const row = (L - 1) * L;
+  const items = [];
+  for (let j = 0; j < L; j++) items.push({ j, w: info.attn[row + j] });
+  items.sort((a, b) => b.w - a.w);
+  const max = items.length ? Math.max(items[0].w, 1e-6) : 1;
+  const frag = document.createDocumentFragment();
+  const head = el('div', 'small muted', 'последний токен смотрит на:');
+  head.style.marginTop = '3px';
+  frag.appendChild(head);
+  for (const it of items.slice(0, 8)) {
+    const r = el('div', 'attn-bar-row');
+    r.appendChild(el('span', 'c', displayChar(state.tokenizer.charOf(info.ids[it.j]))));
+    const b = el('span', 'b');
+    const fill = el('i');
+    fill.style.width = (it.w / max * 100).toFixed(1) + '%';
+    b.appendChild(fill);
+    r.appendChild(b);
+    r.appendChild(el('span', 'p', fmtPct(it.w, 1)));
+    frag.appendChild(r);
+  }
+  E.attnBars.replaceChildren(frag);
+}
+
+function attentionHover(ev) {
+  const g = state.attnGeom;
+  if (!g) return;
+  const rect = E.attnCanvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left - g.padL;
+  const y = ev.clientY - rect.top - g.padT;
+  const col = Math.floor(x / g.cell);
+  const row = Math.floor(y / g.cell);
+  if (row < 0 || col < 0 || row >= g.L || col >= g.L || col > row) {
+    state.attnHover = null;
+    showVizTooltip(null);
+    renderAttention(state.attnInfo);
+    return;
+  }
+  state.attnHover = { L: g.L, row, col };
+  const info = state.attnInfo;
+  if (!info || !info.attn) return;
+  const w = info.attn[row * g.L + col];
+  showVizTooltip(`«${displayChar(state.tokenizer.charOf(info.ids[row]))}» смотрит на «${displayChar(state.tokenizer.charOf(info.ids[col]))}»\nвес: ${fmtNum(w, 4)}`, ev);
+  renderAttention(info);
+}
+
+/* ============================================================
+   14. PCA эмбеддингов
+   ============================================================ */
+function dot(a, b) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * b[i];
+  return s;
+}
+function norm(a) {
+  let s = 0;
+  for (let i = 0; i < a.length; i++) s += a[i] * a[i];
+  return Math.sqrt(s) || 1;
+}
+function topEigen(cov, D) {
+  let v = new Float64Array(D);
+  for (let e = 0; e < D; e++) v[e] = Math.sin(e * 1.7 + 1) + 1.4;
+  let n = norm(v);
+  for (let e = 0; e < D; e++) v[e] /= n;
+  for (let it = 0; it < 32; it++) {
+    const w = new Float64Array(D);
+    for (let i = 0; i < D; i++) {
+      let s = 0;
+      for (let j = 0; j < D; j++) s += cov[i * D + j] * v[j];
+      w[i] = s;
+    }
+    n = norm(w);
+    if (n < 1e-12) break;
+    for (let e = 0; e < D; e++) v[e] = w[e] / n;
+  }
+  let lambda = 0;
+  for (let i = 0; i < D; i++) {
+    for (let j = 0; j < D; j++) lambda += v[i] * cov[i * D + j] * v[j];
+  }
+  return { v, lambda };
+}
+
+function updatePca(force = false) {
+  if (!state.model || !state.tokenizer) return;
+  if (!force && state.activeTab !== 'inside') return;
+  const m = state.model;
+  const V = m.V, D = m.D;
+  const emb = m.view.token;
+  const mean = new Float64Array(D);
+  for (let i = 0; i < V; i++) for (let e = 0; e < D; e++) mean[e] += emb[i * D + e];
+  for (let e = 0; e < D; e++) mean[e] /= V;
+  const centered = new Float64Array(V * D);
+  for (let i = 0; i < V; i++) {
+    for (let e = 0; e < D; e++) centered[i * D + e] = emb[i * D + e] - mean[e];
+  }
+  const cov = new Float64Array(D * D);
+  for (let i = 0; i < V; i++) {
+    for (let e = 0; e < D; e++) {
+      const a = centered[i * D + e];
+      for (let f = 0; f < D; f++) cov[e * D + f] += a * centered[i * D + f];
+    }
+  }
+  for (let i = 0; i < D * D; i++) cov[i] /= Math.max(1, V - 1);
+
+  const first = topEigen(cov, D);
+  const cov2 = new Float64Array(D * D);
+  for (let i = 0; i < D; i++) {
+    for (let j = 0; j < D; j++) {
+      cov2[i * D + j] = cov[i * D + j] - first.lambda * first.v[i] * first.v[j];
+    }
+  }
+  let second = topEigen(cov2, D);
+  if (!(second.lambda > 1e-10)) {
+    const v2 = new Float64Array(D);
+    if (D > 1) { v2[0] = -first.v[1]; v2[1] = first.v[0]; }
+    else v2[0] = 1;
+    second = { v: v2, lambda: 0 };
+  }
+  // Стабильность осей между обновлениями
+  if (state.pcaPrev1 && dot(first.v, state.pcaPrev1) < 0) for (let i = 0; i < D; i++) first.v[i] *= -1;
+  if (state.pcaPrev2 && dot(second.v, state.pcaPrev2) < 0) for (let i = 0; i < D; i++) second.v[i] *= -1;
+  state.pcaPrev1 = Float64Array.from(first.v);
+  state.pcaPrev2 = Float64Array.from(second.v);
+
+  const xs = [], ys = [];
+  for (let i = 0; i < V; i++) {
+    let x = 0, y = 0;
+    for (let e = 0; e < D; e++) {
+      const a = centered[i * D + e];
+      x += a * first.v[e];
+      y += a * second.v[e];
+    }
+    xs.push(x); ys.push(y);
+  }
+  const minX = Math.min(...xs), maxX = Math.max(...xs);
+  const minY = Math.min(...ys), maxY = Math.max(...ys);
+  const rx = (maxX - minX) || 1, ry = (maxY - minY) || 1;
+  const targets = [];
+  for (let i = 0; i < V; i++) {
+    targets.push({
+      id: i,
+      x: 0.07 + 0.86 * ((xs[i] - minX) / rx),
+      y: 0.93 - 0.86 * ((ys[i] - minY) / ry)
+    });
+  }
+  state.pcaTargets = targets;
+  if (force || !state.pcaPoints.length || state.pcaPoints.length !== targets.length) {
+    state.pcaPoints = targets.map((t) => ({ ...t }));
+    drawPca();
+    updateEmbeddingDetail();
+    return;
+  }
+  animatePca();
+}
+
+function animatePca() {
+  if (state.pcaAnim) cancelAnimationFrame(state.pcaAnim);
+  const from = new Map(state.pcaPoints.map((p) => [p.id, p]));
+  const targets = state.pcaTargets;
+  const start = performance.now();
+  const dur = 430;
+  const step = (now) => {
+    const t = clamp((now - start) / dur, 0, 1);
+    const e = 1 - Math.pow(1 - t, 3);
+    state.pcaPoints = targets.map((tg) => {
+      const f = from.get(tg.id) || tg;
+      return { id: tg.id, x: f.x + (tg.x - f.x) * e, y: f.y + (tg.y - f.y) * e };
+    });
+    drawPca();
+    if (t < 1) state.pcaAnim = requestAnimationFrame(step);
+    else state.pcaAnim = 0;
+  };
+  state.pcaAnim = requestAnimationFrame(step);
+}
+
+function tokenColor(id) {
+  if (id === UNK_ID) return '#fb7185';
+  const ch = state.tokenizer.charOf(id);
+  if (ch === ' ') return '#5eead4';
+  if (ch >= '0' && ch <= '9') return '#fbbf24';
+  if ('.,!?:;|*+=-/'.includes(ch)) return '#a78bfa';
+  return '#60a5fa';
+}
+
+function drawPca() {
+  const canvas = E.pcaCanvas;
+  const wrap = canvas.parentElement;
+  if (!canvas || !wrap) return;
+  const W = Math.max(280, wrap.clientWidth || 400);
+  const H = Math.max(240, wrap.clientHeight || 340);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + 'px';
+    canvas.style.height = H + 'px';
+  }
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  ctx.strokeStyle = 'rgba(145,165,200,.10)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(W * i / 4, 0); ctx.lineTo(W * i / 4, H); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, H * i / 4); ctx.lineTo(W, H * i / 4); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(145,165,200,.18)';
+  ctx.beginPath(); ctx.moveTo(W / 2, 0); ctx.lineTo(W / 2, H); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, H / 2); ctx.lineTo(W, H / 2); ctx.stroke();
+
+  if (!state.pcaPoints.length) {
+    ctx.fillStyle = '#60749a';
+    ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'center';
+    ctx.fillText('Эмбеддинги появятся после создания модели', W / 2, H / 2);
+    state.pcaGeom = null;
+    return;
+  }
+
+  const pts = [];
+  for (const p of state.pcaPoints) {
+    const x = p.x * W, y = p.y * H;
+    const selected = p.id === state.selectedToken;
+    const hover = state.pcaHover === p.id;
+    const color = tokenColor(p.id);
+    ctx.beginPath();
+    ctx.arc(x, y, selected ? 5.2 : hover ? 4.6 : 3.3, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = selected || hover ? 1 : 0.78;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    if (selected) {
+      ctx.strokeStyle = '#e8effc';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+    ctx.fillStyle = selected || hover ? '#e8effc' : 'rgba(232,239,252,.62)';
+    ctx.font = '9px ' + getComputedStyle(document.body).fontFamily;
+    ctx.textAlign = 'left';
+    ctx.fillText(displayChar(state.tokenizer.charOf(p.id)), x + 5, y - 5);
+    pts.push({ id: p.id, x, y });
+  }
+  state.pcaGeom = { W, H, pts };
+}
+
+function pcaHit(ev) {
+  const g = state.pcaGeom;
+  if (!g) return null;
+  const rect = E.pcaCanvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+  let best = null, bd = 15;
+  for (const p of g.pts) {
+    const d = Math.hypot(p.x - x, p.y - y);
+    if (d < bd) { bd = d; best = p; }
+  }
+  return best;
+}
+
+function updateEmbeddingDetail() {
+  if (!state.model || !state.tokenizer) {
+    E.embeddingDetail.replaceChildren();
+    return;
+  }
+  const m = state.model;
+  const id = clamp(state.selectedToken, 0, m.V - 1);
+  state.selectedToken = id;
+  const ch = state.tokenizer.charOf(id);
+  const vec = new Float32Array(m.D);
+  for (let e = 0; e < m.D; e++) vec[e] = m.view.token[id * m.D + e];
+  let maxAbs = 1e-6;
+  for (const v of vec) maxAbs = Math.max(maxAbs, Math.abs(v));
+
+  const card = el('div', 'detail-card');
+  const head = el('div', 'detail-head');
+  head.appendChild(el('span', 'detail-char', displayChar(ch)));
+  head.appendChild(el('span', 'small muted', `id ${id} · вектор из ${m.D} чисел`));
+  if (id === UNK_ID) head.appendChild(el('span', 'badge', 'UNK'));
+  card.appendChild(head);
+
+  const bars = el('div', 'vec-bars');
+  bars.style.alignItems = 'flex-end';
+  for (let e = 0; e < m.D; e++) {
+    const b = el('i');
+    b.style.height = (4 + Math.abs(vec[e]) / maxAbs * 27).toFixed(1) + 'px';
+    b.style.background = vec[e] >= 0 ? 'linear-gradient(180deg,#60a5fa,#5eead4)' : 'linear-gradient(180deg,#fb7185,#a78bfa)';
+    b.title = `dim ${e}: ${vec[e].toFixed(4)}`;
+    bars.appendChild(b);
+  }
+  card.appendChild(bars);
+
+  // соседи по косинусу
+  const scores = [];
+  const base = id * m.D;
+  const baseNorm = Math.sqrt(vec.reduce((s, v) => s + v * v, 0)) || 1;
+  for (let j = 0; j < m.V; j++) {
+    if (j === id) continue;
+    let d = 0, n2 = 0;
+    for (let e = 0; e < m.D; e++) {
+      const a = m.view.token[base + e];
+      const b = m.view.token[j * m.D + e];
+      d += a * b;
+      n2 += b * b;
+    }
+    scores.push({ id: j, s: d / (baseNorm * (Math.sqrt(n2) || 1)) });
+  }
+  scores.sort((a, b) => b.s - a.s);
+  const neigh = el('div', 'neighbors');
+  for (const n of scores.slice(0, 6)) {
+    const tag = el('span', 'neighbor');
+    tag.appendChild(el('b', '', displayChar(state.tokenizer.charOf(n.id))));
+    tag.appendChild(document.createTextNode(n.s.toFixed(2)));
+    neigh.appendChild(tag);
+  }
+  card.appendChild(el('div', 'small dim', 'ближайшие соседи по косинусу:'));
+  card.appendChild(neigh);
+  E.embeddingDetail.replaceChildren(card);
+}
+
+/* ============================================================
+   15. Инспектор весов
+   ============================================================ */
+function populateWeightSelect() {
+  const keys = ['token', 'pos', 'wq', 'wk', 'wv', 'w1', 'w2', 'out', 'ln1g', 'ln1b', 'ln2g', 'ln2b'];
+  const frag = document.createDocumentFragment();
+  for (const k of keys) {
+    const o = document.createElement('option');
+    o.value = k;
+    o.textContent = PARAM_LABELS[k] || k;
+    frag.appendChild(o);
+  }
+  E.weightsSelect.replaceChildren(frag);
+  E.weightsSelect.value = state.weightKey;
+}
+
+function updateWeights(force = false) {
+  if (!state.model) return;
+  if (!force && state.activeTab !== 'inside') return;
+  const m = state.model;
+  const key = E.weightsSelect.value || 'token';
+  state.weightKey = key;
+  const spec = m.specs[key];
+  if (!spec) return;
+  const rows = spec.rows, cols = spec.cols;
+  const values = m.view[key];
+  let min = Infinity, max = -Infinity, sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i];
+    if (v < min) min = v;
+    if (v > max) max = v;
+    sum += v;
+  }
+  const mean = sum / values.length;
+  const diverging = min < 0 && max > 0;
+  const lim = Math.max(Math.abs(min), Math.abs(max)) || 1;
+  const cell = Math.max(rows, cols) > 48 ? 13 : Math.max(rows, cols) > 32 ? 15 : 18;
+  const padL = 40, padT = 28;
+  const W = padL + cols * cell + 4;
+  const H = padT + rows * cell + 4;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const canvas = E.weightsCanvas;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+
+  const tokenRows = rows === m.V && cols === m.D;
+  const tokenCols = cols === m.V && rows === m.D;
+  ctx.font = '8px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textBaseline = 'middle';
+  if (tokenRows && cell >= 11) {
+    for (let i = 0; i < rows; i++) {
+      ctx.fillStyle = '#8da2c6';
+      ctx.textAlign = 'right';
+      const ch = state.tokenizer.charOf(i);
+      ctx.fillText(displayChar(ch), padL - 5, padT + i * cell + cell / 2);
+    }
+  } else if (rows <= 64) {
+    for (let i = 0; i < rows; i += 4) {
+      ctx.fillStyle = '#60749a';
+      ctx.textAlign = 'right';
+      ctx.fillText(String(i), padL - 5, padT + i * cell + cell / 2);
+    }
+  }
+  if (tokenCols && cell >= 11) {
+    for (let j = 0; j < cols; j++) {
+      ctx.fillStyle = '#8da2c6';
+      ctx.textAlign = 'center';
+      const ch = state.tokenizer.charOf(j);
+      ctx.fillText(displayChar(ch), padL + j * cell + cell / 2, padT - 9);
+    }
+  } else if (cols <= 64) {
+    for (let j = 0; j < cols; j += 4) {
+      ctx.fillStyle = '#60749a';
+      ctx.textAlign = 'center';
+      ctx.fillText(String(j), padL + j * cell + cell / 2, padT - 9);
+    }
+  }
+
+  for (let i = 0; i < rows; i++) {
+    for (let j = 0; j < cols; j++) {
+      const v = values[i * cols + j];
+      const x = padL + j * cell, y = padT + i * cell;
+      ctx.fillStyle = diverging ? divergingColor(v / lim) : sequentialColor((v - min) / ((max - min) || 1));
+      ctx.fillRect(x + .5, y + .5, cell - 1, cell - 1);
+    }
+  }
+  if (state.weightHover && state.weightHover.key === key) {
+    const { row, col } = state.weightHover;
+    if (row < rows && col < cols) {
+      ctx.strokeStyle = 'rgba(255,255,255,.9)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(padL + col * cell + .5, padT + row * cell + .5, cell - 1, cell - 1);
+    }
+  }
+  state.weightGeom = { key, rows, cols, cell, padL, padT, W, H };
+
+  setText(E.weightsMin, diverging ? '−' + lim.toFixed(2) : min.toFixed(2));
+  setText(E.weightsMax, diverging ? '+' + lim.toFixed(2) : max.toFixed(2));
+  setText(E.weightsScaleNote, diverging ? 'синий < 0 · оранжевый > 0' : 'тёмный → светлый');
+  E.weightsGradient.style.background = diverging
+    ? 'linear-gradient(90deg,#3b82f6,#0b1426,#f97316)'
+    : 'linear-gradient(90deg,#10203c,#0e7490,#5eead4,#fde047)';
+
+  const frag = document.createDocumentFragment();
+  for (const [k, v] of [
+    ['форма', `${rows} × ${cols}`],
+    ['min', min.toFixed(4)],
+    ['max', max.toFixed(4)],
+    ['среднее', mean.toFixed(4)]
+  ]) {
+    const s = el('span', '', `${k}: ${v}`);
+    frag.appendChild(s);
+  }
+  E.weightsStats.replaceChildren(frag);
+}
+
+function weightsHover(ev) {
+  const g = state.weightGeom;
+  if (!g) return;
+  const rect = E.weightsCanvas.getBoundingClientRect();
+  const x = ev.clientX - rect.left - g.padL;
+  const y = ev.clientY - rect.top - g.padT;
+  const col = Math.floor(x / g.cell);
+  const row = Math.floor(y / g.cell);
+  if (row < 0 || col < 0 || row >= g.rows || col >= g.cols) {
+    state.weightHover = null;
+    showVizTooltip(null);
+    updateWeights(true);
+    return;
+  }
+  state.weightHover = { key: g.key, row, col };
+  const m = state.model;
+  const spec = m.specs[g.key];
+  const v = m.view[g.key][row * g.cols + col];
+  let label = `${PARAM_LABELS[g.key] || g.key}[${row}][${col}] = ${v.toFixed(5)}`;
+  if (g.cols === m.V) label = `токен «${displayChar(state.tokenizer.charOf(col))}» × dim ${row} = ${v.toFixed(5)}`;
+  else if (g.rows === m.V) label = `токен «${displayChar(state.tokenizer.charOf(row))}» × dim ${col} = ${v.toFixed(5)}`;
+  showVizTooltip(label, ev);
+  updateWeights(true);
+}
+
+/* ============================================================
+   16. Схема модели
+   ============================================================ */
+function archNode(title, desc, count, titleAttr) {
+  const d = el('div', 'arch-node');
+  const left = el('div');
+  left.appendChild(el('div', 't', title));
+  left.appendChild(el('div', 'd', desc));
+  d.appendChild(left);
+  d.appendChild(el('div', 'n', count));
+  if (titleAttr) d.title = titleAttr;
+  return d;
+}
+function archArrow() {
+  return el('div', 'arch-arrow', '↓');
+}
+function updateArchitecture() {
+  if (!state.model) {
+    E.archDiagram.replaceChildren(el('div', 'small muted', 'Схема появится после создания модели.'));
+    return;
+  }
+  const m = state.model;
+  const V = m.V, D = m.D, T = m.T, F = 4 * D;
+  const frag = document.createDocumentFragment();
+  const top = el('div', 'arch-mini');
+  top.appendChild(el('b', '', '1 блок · 1 голова внимания · causal mask'));
+  top.appendChild(document.createTextNode('Один и тот же блок применяется ко всем позициям последовательности.'));
+  frag.appendChild(top);
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Вход: символы', `последовательность до ${T} токенов`, `${T} поз.`, 'Каждый символ превращается в id из словаря.'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Эмбеддинг + позиция', `token[${V}×${D}] + pos[${T}×${D}]`, fmtInt(V * D + T * D) + ' чисел', 'Вектор символа + вектор позиции. Так модель знает и «что», и «где».'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Q, K, V', `x × Wq, x × Wk, x × Wv`, fmtInt(3 * D * D) + ' чисел', 'Три проекции: запрос, ключ и значение.'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Внимание', `softmax(QKᵀ/√D) · V`, '1 голова', 'Каждый токен решает, на какие прошлые токены смотреть. Верхний треугольник запрещён.'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Остаток + LayerNorm', `x + attn → LN`, fmtInt(2 * D) + ' чисел', 'Сохраняем исходный сигнал и нормализуем масштаб.'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('FFN', `ReLU(n1·W1)·W2`, fmtInt(D * F + F * D) + ' чисел', 'Полносвязный блок: D → 4D → D. Здесь модель «думает».'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Остаток + LayerNorm', `n1 + ff → LN`, fmtInt(2 * D) + ' чисел', 'Снова остаточная связь и нормализация.'));
+  frag.appendChild(archArrow());
+  frag.appendChild(archNode('Выход и softmax', `n2 × Wout → ${V} вероятностей`, fmtInt(D * V) + ' чисел', 'Сырые оценки превращаются в вероятности следующего токена.'));
+  frag.appendChild(archArrow());
+  const total = el('div', 'arch-mini');
+  total.appendChild(el('b', '', `Итого: ${fmtInt(m.total)} параметров · ${fmtBytes(m.memBytes())}`));
+  total.appendChild(document.createTextNode('Это всё, что «знает» модель. Остальное — математика.'));
+  frag.appendChild(total);
+  E.archDiagram.replaceChildren(frag);
+}
+
+/* ============================================================
+   17. Сохранение, загрузка, JSON
+   ============================================================ */
+function showVizTooltip(text, ev) {
+  const t = E.vizTooltip;
+  if (!text || !ev) {
+    t.style.display = 'none';
+    return;
+  }
+  t.textContent = text;
+  t.style.display = 'block';
+  t.style.whiteSpace = 'pre-line';
+  t.style.transform = 'none';
+  const pad = 14;
+  const rect = t.getBoundingClientRect();
+  let x = ev.clientX + pad;
+  let y = ev.clientY + pad;
+  if (x + rect.width > window.innerWidth - 8) x = ev.clientX - rect.width - pad;
+  if (y + rect.height > window.innerHeight - 8) y = ev.clientY - rect.height - pad;
+  t.style.left = Math.max(8, x) + 'px';
+  t.style.top = Math.max(8, y) + 'px';
+}
+
+function packModel(m) {
+  return {
+    charset: m.charset,
+    embed: m.D,
+    context: m.T,
+    seed: m.seed,
+    total: m.total,
+    clip: m.clip,
+    adamT: m.t,
+    params: Array.from(m.params),
+    m: Array.from(m.m),
+    v: Array.from(m.v)
+  };
+}
+
+function checkFiniteArray(name, arr, expected) {
+  if (!Array.isArray(arr)) throw new Error(`В модели нет массива ${name}`);
+  if (arr.length !== expected) {
+    throw new Error(`Массив ${name}: ожидалось ${expected} чисел, получено ${arr.length}`);
+  }
+  for (let i = 0; i < arr.length; i++) {
+    if (typeof arr[i] !== 'number' || !Number.isFinite(arr[i])) {
+      throw new Error(`В массиве ${name} есть нечисло в позиции ${i}`);
+    }
+  }
+}
+
+function unpackModel(data) {
+  if (!data || typeof data !== 'object') throw new Error('Нет данных модели');
+  const charset = String(data.charset || '');
+  if (charset.length < 15 || charset.length > 56) {
+    throw new Error(`Неподдерживаемый размер словаря: ${charset.length}`);
+  }
+  if (new Set(charset).size !== charset.length) throw new Error('В словаре есть повторяющиеся символы');
+  if (charset !== MASTER_CHARSET.slice(0, charset.length)) {
+    throw new Error('Словарь модели не совпадает с набором символов песочницы');
+  }
+  const embed = clamp(Math.round((Number(data.embed) || 16) / 2) * 2, 4, 24);
+  const context = clamp(Math.round((Number(data.context) || 48) / 4) * 4, 8, 64);
+  const seed = Math.max(1, Math.floor(Number(data.seed) || 42));
+  const m = new TinyModel({ charset, embed, context, seed });
+  if (Number(data.total) && Number(data.total) !== m.total) {
+    throw new Error('Размер модели в файле не совпадает с конфигурацией');
+  }
+  checkFiniteArray('params', data.params, m.total);
+  m.params.set(Float32Array.from(data.params));
+  if (data.m !== undefined) {
+    checkFiniteArray('m', data.m, m.total);
+    m.m.set(Float32Array.from(data.m));
+  }
+  if (data.v !== undefined) {
+    checkFiniteArray('v', data.v, m.total);
+    m.v.set(Float32Array.from(data.v));
+  }
+  if (Number.isFinite(Number(data.adamT))) m.t = Math.max(0, Math.floor(Number(data.adamT)));
+  if (Number.isFinite(Number(data.clip)) && Number(data.clip) > 0) m.clip = Math.min(10, Number(data.clip));
+  return m;
+}
+
+function validRunPoints(points) {
+  if (!Array.isArray(points)) return [];
+  const out = [];
+  for (const p of points) {
+    if (!p || typeof p !== 'object') continue;
+    const e = Math.max(1, Math.floor(Number(p.e)));
+    const l = Number(p.l);
+    const a = Number(p.a);
+    if (!Number.isFinite(e) || !Number.isFinite(l)) continue;
+    out.push({ e, l, a: Number.isFinite(a) ? clamp(a, 0, 1) : 0 });
+  }
+  out.sort((a, b) => a.e - b.e);
+  return out;
+}
+
+function serializeState() {
+  if (!state.model) throw new Error('Модель ещё не создана');
+  const training = {
+    epoch: state.epoch,
+    step: state.step,
+    targetEpoch: state.targetEpoch,
+    lastLoss: Number.isFinite(state.lastLoss) ? state.lastLoss : null,
+    lastAcc: Number.isFinite(state.lastAcc) ? state.lastAcc : null,
+    bestLoss: Number.isFinite(state.bestLoss) ? state.bestLoss : null,
+    currentRun: state.currentRun ? {
+      label: state.currentRun.label,
+      color: state.currentRun.color,
+      points: state.currentRun.points
+    } : null,
+    history: state.historyRuns.map((r) => ({
+      label: r.label,
+      color: r.color,
+      points: r.points
+    }))
+  };
+  return {
+    format: 'tiny-llm-sandbox',
+    version: 1,
+    app: 'TinyLLM Песочница',
+    savedAt: new Date().toISOString(),
+    config: { ...state.config },
+    model: packModel(state.model),
+    training,
+    dataset: { name: state.dataset.name, examples: state.dataset.pairs.map(rawPairLine) },
+    question: state.question,
+    answer: state.answer,
+    prompt: currentPrompt()
+  };
+}
+
+function serializeStateText() {
+  return JSON.stringify(serializeState());
+}
+
+function applyLoadedState(obj) {
+  if (!obj || typeof obj !== 'object') throw new Error('Файл пустой или повреждён');
+  if (obj.format !== 'tiny-llm-sandbox') {
+    if (obj.model && obj.model.params) {
+      // Попробуем понять «почти наш» формат.
+    } else {
+      throw new Error('Это не файл модели TinyLLM Песочницы');
+    }
+  }
+  if (Number(obj.version) > 1) throw new Error('Файл сохранён более новой версией песочницы');
+  const model = unpackModel(obj.model);
+  const savedConfig = obj.config || {};
+  pauseTraining(false);
+  stopGeneration();
+
+  state.config = {
+    vocab: model.charset.length,
+    embed: model.D,
+    context: model.T,
+    lr: clamp(Number(savedConfig.lr) || 0.005, 0.0005, 0.03),
+    epochs: clamp(Math.round(Number(savedConfig.epochs) || 200), 20, 1000),
+    seed: model.seed
+  };
+  state.tokenizer = new Tokenizer(model.charset);
+  state.model = model;
+  state.chatMessages = [];
+  state.chatBusy = false;
+
+  const tr = obj.training || {};
+  state.epoch = Math.max(0, Math.floor(Number(tr.epoch) || 0));
+  state.step = Math.max(0, Math.floor(Number(tr.step) || 0));
+  state.lastLoss = Number.isFinite(Number(tr.lastLoss)) ? Number(tr.lastLoss) : NaN;
+  state.lastAcc = Number.isFinite(Number(tr.lastAcc)) ? clamp(Number(tr.lastAcc), 0, 1) : NaN;
+  state.bestLoss = Number.isFinite(Number(tr.bestLoss)) ? Number(tr.bestLoss) : Infinity;
+  state.targetEpoch = Math.max(
+    state.epoch,
+    Math.floor(Number(tr.targetEpoch) || (state.epoch + state.config.epochs))
+  );
+  state.epochLoss = 0;
+  state.epochTokens = 0;
+  state.epochCorrect = 0;
+  state.runStartTime = 0;
+  state.runStartEpoch = state.epoch;
+  state.lastSamples = 0;
+  state.lastEpochUI = 0;
+  state.lastPredictUI = 0;
+  state.lastPca = 0;
+  state.lastWeights = 0;
+  state.lastBubbleKey = null;
+  state.pcaPrev1 = null;
+  state.pcaPrev2 = null;
+  state.pcaPoints = [];
+
+  let datasetName = 'Свой';
+  let datasetExamples = state.dataset.pairs.map(rawPairLine);
+  if (obj.dataset && Array.isArray(obj.dataset.examples) && obj.dataset.examples.length) {
+    datasetName = String(obj.dataset.name || 'Свой');
+    datasetExamples = obj.dataset.examples.filter((x) => typeof x === 'string' && x.trim());
+  }
+  if (!datasetExamples.length) {
+    datasetName = PRESETS.chat.name;
+    datasetExamples = PRESETS.chat.rows.slice();
+  }
+  state.dataset = normalizeDataset(datasetName, datasetExamples);
+  state.question = typeof obj.question === 'string' ? obj.question : '';
+  state.answer = typeof obj.answer === 'string' ? obj.answer : '';
+  if (!state.question && typeof obj.prompt === 'string') {
+    const match = obj.prompt.match(/^вопрос:\s*(.*?)\|ответ:(.*)$/s);
+    if (match) {
+      state.question = match[1];
+      state.answer = state.answer || match[2];
+    }
+  }
+
+  state.historyRuns = [];
+  const hist = Array.isArray(tr.history) ? tr.history : [];
+  for (const r of hist) {
+    if (!r) continue;
+    const points = validRunPoints(r.points);
+    if (!points.length) continue;
+    runSeq++;
+    state.historyRuns.push({
+      id: runSeq,
+      color: typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : RUN_COLORS[runSeq % RUN_COLORS.length],
+      label: String(r.label || 'run'),
+      points
+    });
+  }
+  if (state.historyRuns.length > 4) state.historyRuns = state.historyRuns.slice(-4);
+  state.currentRun = makeRun();
+  if (tr.currentRun) {
+    const points = validRunPoints(tr.currentRun.points);
+    if (points.length) {
+      state.currentRun.points = points;
+      state.currentRun.label = String(tr.currentRun.label || state.currentRun.label);
+      if (typeof tr.currentRun.color === 'string' && /^#[0-9a-f]{6}$/i.test(tr.currentRun.color)) {
+        state.currentRun.color = tr.currentRun.color;
+      }
+      const last = points[points.length - 1];
+      if (!Number.isFinite(state.lastLoss)) state.lastLoss = last.l;
+      if (!Number.isFinite(state.lastAcc)) state.lastAcc = last.a;
+    }
+  }
+  state.hiddenRuns.clear();
+  state.selectedToken = Math.min(1, model.V - 1);
+
+  E.datasetName.value = state.dataset.name;
+  E.datasetText.value = datasetToTxt(state.dataset);
+  syncPromptInputs();
+  prepareData();
+  shuffleData();
+  syncConfigInputs();
+  updateDatasetMeta();
+  updatePresetButtons();
+  updateMemory();
+  updateStatus();
+  updateChartLegend();
+  updateChartStats();
+  drawLossChart();
+  updateLiveSamples(true);
+  updateArchitecture();
+  refreshPrediction(true);
+  updatePca(true);
+  updateWeights(true);
+  updateChatPanel();
+}
+
+function saveModelFile() {
+  try {
+    const text = serializeStateText();
+    const m = state.model;
+    const name = `tiny-llm-v${m.V}-d${m.D}-t${m.T}-e${state.epoch}.json`;
+    downloadText(name, text, 'application/json');
+    state.savedFileBytes = new Blob([text]).size;
+    toast(`Модель сохранена: ${name} (${fmtBytes(state.savedFileBytes)})`, 'ok');
+  } catch (e) {
+    toast('Не удалось сохранить модель: ' + e.message, 'bad');
+  }
+}
+
+async function loadModelFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    let obj;
+    try { obj = JSON.parse(text); } catch (e) { throw new Error('JSON не разбирается: ' + e.message); }
+    applyLoadedState(obj);
+    toast(`Модель загружена: эпоха ${state.epoch}, loss ${fmtNum(state.lastLoss, 3)}. Можно продолжить обучение.`, 'ok');
+    switchTab('train');
+  } catch (e) {
+    toast('Не удалось загрузить модель: ' + e.message, 'bad');
+  }
+}
+
+function exportDatasetFile() {
+  try {
+    const parsed = parseDatasetText(E.datasetText.value);
+    if (!parsed.pairs.length) throw new Error('В тетради нет примеров');
+    const name = E.datasetName.value.trim() || parsed.name || 'dataset';
+    const text = datasetToTxt(normalizeDataset(name, parsed.pairs.map(rawPairLine)));
+    const safe = name.toLowerCase().replace(/[^a-zа-яё0-9_-]+/gi, '-').replace(/^-+|-+$/g, '') || 'dataset';
+    downloadText(`tiny-llm-${safe}.txt`, text, 'text/plain;charset=utf-8');
+    toast(`Тетрадь экспортирована: ${parsed.pairs.length} примеров`, 'ok');
+  } catch (e) {
+    toast('Не удалось экспортировать тетрадь: ' + e.message, 'bad');
+  }
+}
+
+async function importDatasetFile(file) {
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const parsed = parseDatasetText(text);
+    E.datasetName.value = parsed.name || 'Свой';
+    E.datasetText.value = [DATASET_HEADER].concat(parsed.pairs.map(rawPairLine)).join('\n');
+    updateDatasetMeta();
+    updatePresetButtons();
+    toast(`Тетрадь загружена: ${parsed.pairs.length} примеров. Нажми «Применить тетрадь», затем «Учить».`, 'ok');
+  } catch (e) {
+    toast('Не удалось загрузить тетрадь: ' + e.message, 'bad');
+  }
+}
+
+function applyDataset() {
+  let parsed;
+  try {
+    parsed = parseDatasetText(E.datasetText.value);
+  } catch (e) {
+    toast('Тетрадь не применена: ' + e.message, 'bad');
+    return false;
+  }
+  if (!parsed.pairs.length) {
+    toast('В тетради нет ни одного примера вида вопрос|ответ.', 'bad');
+    return false;
+  }
+  const looksJson = /^[\[{]/.test(E.datasetText.value.trim());
+  const name = looksJson
+    ? (parsed.name || E.datasetName.value.trim() || 'Свой')
+    : (E.datasetName.value.trim() || parsed.name || 'Свой');
+  state.dataset = normalizeDataset(name, parsed.pairs.map(rawPairLine));
+  E.datasetName.value = state.dataset.name;
+  E.datasetText.value = datasetToTxt(state.dataset);
+  pauseTraining(false);
+  prepareData();
+  syncPromptInputs();
+  updateDatasetMeta();
+  updatePresetButtons();
+  updateVocabPreview();
+  updateLiveSamples(true);
+  refreshPrediction(state.activeTab === 'inside');
+  updateChatPanel();
+  const extra = parsed.invalid.length ? ` Пропущено ${parsed.invalid.length} строк не в формате вопрос|ответ.` : '';
+  toast(`Тетрадь применена: ${state.dataset.pairs.length} примеров. Нажми «Учить».${extra}`, 'ok');
+  return true;
+}
+
+function clearDataset() {
+  pauseTraining(false);
+  state.dataset = normalizeDataset('Свой', []);
+  E.datasetName.value = state.dataset.name;
+  E.datasetText.value = datasetToTxt(state.dataset);
+  prepareData();
+  syncPromptInputs();
+  updateDatasetMeta();
+  updatePresetButtons();
+  updateVocabPreview();
+  updateLiveSamples(true);
+  refreshPrediction(state.activeTab === 'inside');
+  updateChatPanel();
+  toast('Тетрадь очищена. Модель осталась, но новые примеры ещё не выучены.', '');
+}
+
+/* ============================================================
+   18. Интерфейс: вкладки, настройки, события
+   ============================================================ */
+function switchTab(tab) {
+  state.activeTab = tab;
+  $$('.tab-btn').forEach((b) => {
+    const on = b.dataset.tab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $$('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + tab));
+  state.lastPredictUI = 0;
+  if (tab === 'predict') {
+    syncPromptInputs();
+    refreshPrediction(false);
+    updateKnowledgeHint();
+  } else if (tab === 'inside') {
+    syncPromptInputs();
+    refreshPrediction(true);
+    requestAnimationFrame(() => {
+      updateArchitecture();
+      renderAttention(state.attnInfo);
+      updateAttentionBars(state.attnInfo);
+      drawPca();
+      updateWeights(true);
+      updateEmbeddingDetail();
+    });
+  } else if (tab === 'chat') {
+    updateChatPanel();
+    E.chatInput.focus();
+  } else {
+    requestAnimationFrame(drawLossChart);
+  }
+}
+
+function openModal(node) {
+  if (!node) return;
+  node.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal(node) {
+  if (!node) return;
+  node.classList.remove('open');
+  if (!$$('.modal.open').length) document.body.style.overflow = '';
+}
+
+function renderGlossary() {
+  const frag = document.createDocumentFragment();
+  for (const [term, text] of GLOSSARY) {
+    const d = el('div', 'gterm');
+    d.appendChild(el('b', '', term));
+    d.appendChild(el('span', '', text));
+    frag.appendChild(d);
+  }
+  E.glossary.replaceChildren(frag);
+}
+
+function renderGuide() {
+  const i = clamp(state.guideStep, 0, GUIDE_STEPS.length - 1);
+  state.guideStep = i;
+  const s = GUIDE_STEPS[i];
+  setText(E.guideStep, `${i + 1} / ${GUIDE_STEPS.length}`);
+  setText(E.guideTitle, s.title);
+  setText(E.guideText, s.text);
+  const dots = document.createDocumentFragment();
+  for (let k = 0; k < GUIDE_STEPS.length; k++) {
+    dots.appendChild(el('i', k <= i ? 'on' : ''));
+  }
+  E.guideDots.replaceChildren(dots);
+  setText(E.guideNext, i === GUIDE_STEPS.length - 1 ? 'Открыть песочницу' : 'Дальше →');
+}
+
+function openGuide(step = 0, autoStart = false) {
+  state.guideStep = step;
+  state.guideAutoStart = !!autoStart;
+  renderGuide();
+  openModal(E.guide);
+}
+
+const GUIDE_FLAG = 'tinyllm-guide-seen';
+function hasGuideFlag() {
+  try { if (localStorage.getItem('tinyllm.guideSeen') === '1') return true; } catch (e) { /* file:// может запретить */ }
+  try { return String(window.name || '').split('|').includes(GUIDE_FLAG); } catch (e) { return false; }
+}
+function markGuideSeen() {
+  try { localStorage.setItem('tinyllm.guideSeen', '1'); } catch (e) { /* file:// может запретить */ }
+  try {
+    const parts = String(window.name || '').split('|').filter(Boolean);
+    if (!parts.includes(GUIDE_FLAG)) parts.push(GUIDE_FLAG);
+    window.name = parts.join('|');
+  } catch (e) { /* ignore */ }
+}
+
+function finishGuide() {
+  closeModal(E.guide);
+  markGuideSeen();
+  state.guideAutoStart = false;
+}
+
+function updateQuestionFromValue(value) {
+  if (value !== state.question && state.answer) {
+    state.answer = '';
+    E.answerInput.value = '';
+  }
+  state.question = value;
+  if (E.questionInput.value !== value) E.questionInput.value = value;
+  schedulePrediction(false, 35);
+}
+
+function updateAnswerFromValue(value) {
+  state.answer = value;
+  if (E.answerInput.value !== value) E.answerInput.value = value;
+  schedulePrediction(false, 35);
+}
+
+function updateInsidePrompt(value) {
+  if (E.insidePrompt.value !== value) E.insidePrompt.value = value;
+  schedulePrediction(true, 35);
+}
+
+function setConfigNumber(key, value, min, max) {
+  state.config[key] = clamp(Number(value) || 0, min, max);
+}
+
+function commitStructuralChange(reason) {
+  const vocab = currentVocabPreview();
+  const embed = clamp(Math.round((parseInt(E.cfgEmbed.value, 10) || state.config.embed) / 2) * 2, 4, 24);
+  const context = clamp(Math.round((parseInt(E.cfgContext.value, 10) || state.config.context) / 4) * 4, 8, 64);
+  const m = state.model;
+  if (m && m.V - 1 === vocab && m.D === embed && m.T === context) {
+    state.config.vocab = vocab;
+    state.config.embed = embed;
+    state.config.context = context;
+    updateVocabPreview();
+    updateDatasetMeta();
+    updateStatus();
+    return;
+  }
+  state.config.vocab = vocab;
+  state.config.embed = embed;
+  state.config.context = context;
+  resetModel({ start: false, reason: (reason || 'Модель пересоздана: новый размер — новый цветной прогон.') + ' Нажми «Учить».' });
+}
+
+function selectPreset(key) {
+  const p = PRESETS[key];
+  if (!p) return;
+  let basePairs = state.dataset.pairs;
+  if (E.datasetText.value.trim()) {
+    try {
+      basePairs = parseDatasetText(E.datasetText.value).pairs;
+    } catch (e) {
+      toast('Сначала исправь ошибку в тетради: ' + e.message, 'bad');
+      return;
+    }
+  }
+  const presetPairs = parseRows(p.rows).pairs;
+  const seen = new Set(basePairs.map((x) => x.q + '|' + x.a));
+  const added = presetPairs.filter((x) => !seen.has(x.q + '|' + x.a));
+  if (!added.length) {
+    toast(`Набор «${p.name}» уже есть в тетради.`, '');
+    return;
+  }
+  const merged = basePairs.concat(added);
+  const currentName = E.datasetName.value.trim();
+  const presetNames = Object.values(PRESETS).map((x) => x.name);
+  const name = presetNames.includes(currentName) ? 'Моя тетрадь' : (currentName || 'Моя тетрадь');
+  state.dataset = normalizeDataset(name, merged.map(rawPairLine));
+  E.datasetName.value = state.dataset.name;
+  E.datasetText.value = datasetToTxt(state.dataset);
+  pauseTraining(false);
+  prepareData();
+  syncPromptInputs();
+  updateDatasetMeta();
+  updatePresetButtons();
+  updateVocabPreview();
+  updateLiveSamples(true);
+  refreshPrediction(state.activeTab === 'inside');
+  updateChatPanel();
+  toast(`В тетрадь добавлено ${added.length} примеров из «${p.name}». Теперь нажми «Учить».`, 'ok');
+}
+
+function startOverfitExperiment() {
+  const base = PRESETS.chat.rows.slice(0, 3);
+  state.dataset = normalizeDataset('Переобучение', base);
+  E.datasetName.value = state.dataset.name;
+  E.datasetText.value = datasetToTxt(state.dataset);
+  state.question = state.dataset.pairs[0] ? state.dataset.pairs[0].q : '';
+  state.answer = '';
+  syncPromptInputs();
+  state.config.vocab = 56;
+  state.config.context = 48;
+  state.config.embed = 16;
+  state.config.lr = 0.005;
+  state.config.epochs = 1000;
+  syncConfigInputs();
+  updateDatasetMeta();
+  updatePresetButtons();
+  resetModel({
+    start: true,
+    reason: 'Эксперимент «переобучение»: 3 примера и 1000 эпох. Смотри, как loss падает почти в ноль.'
+  });
+}
+
+function clearLossChart() {
+  state.historyRuns = [];
+  state.hiddenRuns.clear();
+  if (state.currentRun) state.currentRun.points = [];
+  drawLossChart();
+  updateChartLegend();
+  updateChartStats();
+  toast('График очищен. Модель и обучение не тронуты.', '');
+}
+
+function bindUI() {
+  $$('.tab-btn').forEach((b) => {
+    b.addEventListener('click', () => switchTab(b.dataset.tab));
+  });
+
+  E.btnRun.addEventListener('click', () => {
+    resetModel({ start: true, reason: 'Новый прогон начат.' });
+  });
+  E.btnPause.addEventListener('click', () => {
+    if (state.training) pauseTraining(true);
+    else startTraining();
+  });
+  E.btnSave.addEventListener('click', saveModelFile);
+  E.btnLoad.addEventListener('click', () => E.fileLoad.click());
+  E.fileLoad.addEventListener('change', async () => {
+    const f = E.fileLoad.files && E.fileLoad.files[0];
+    E.fileLoad.value = '';
+    await loadModelFile(f);
+  });
+  E.btnHelp.addEventListener('click', () => openModal(E.help));
+  E.btnCloseHelp.addEventListener('click', () => closeModal(E.help));
+  E.btnShowGuide.addEventListener('click', () => {
+    closeModal(E.help);
+    openGuide(0, false);
+  });
+  E.btnSelfTest.addEventListener('click', () => runSelfTests(true));
+
+  // Словарь, размер, контекст
+  E.cfgVocab.addEventListener('input', () => {
+    updateVocabPreview();
+    updateDatasetMeta();
+  });
+  E.cfgVocab.addEventListener('change', () => commitStructuralChange('Словарь изменён — модель пересоздана.'));
+  E.cfgEmbed.addEventListener('input', () => {
+    setText(E.lblEmbed, E.cfgEmbed.value);
+    setText(E.paramSummary, `V${currentVocabPreview() + 1} · D${E.cfgEmbed.value} · T${currentContextPreview()}`);
+  });
+  E.cfgEmbed.addEventListener('change', () => commitStructuralChange('Размер эмбеддинга изменён — модель пересоздана.'));
+  E.cfgContext.addEventListener('input', () => {
+    setText(E.lblContext, `${E.cfgContext.value} символов`);
+    setText(E.ctxNote, E.cfgContext.value);
+    setText(E.paramSummary, `V${currentVocabPreview() + 1} · D${E.cfgEmbed.value} · T${E.cfgContext.value}`);
+    updateDatasetMeta();
+  });
+  E.cfgContext.addEventListener('change', () => commitStructuralChange('Контекст изменён — модель пересоздана.'));
+
+  E.cfgLr.addEventListener('input', () => {
+    const lr = clamp(parseFloat(E.cfgLr.value) || 0.005, 0.0005, 0.03);
+    state.config.lr = lr;
+    setText(E.lblLr, lr.toFixed(4));
+  });
+  E.cfgEpochs.addEventListener('input', () => {
+    const epochs = clamp(Math.round(parseInt(E.cfgEpochs.value, 10) || 200), 20, 1000);
+    state.config.epochs = epochs;
+    setText(E.lblEpochs, String(epochs));
+    if (!state.training && state.model) {
+      state.targetEpoch = state.epoch + epochs;
+      updateStatus();
+    }
+  });
+  E.cfgSeed.addEventListener('input', () => {
+    const v = clamp(Math.round(parseInt(E.cfgSeed.value, 10) || 42), 1, 999999);
+    state.config.seed = v;
+    setText(E.lblSeed, String(v));
+  });
+  E.cfgSeed.addEventListener('change', () => {
+    const v = clamp(Math.round(parseInt(E.cfgSeed.value, 10) || 42), 1, 999999);
+    E.cfgSeed.value = String(v);
+    state.config.seed = v;
+    setText(E.lblSeed, String(v));
+  });
+  E.btnSeedRandom.addEventListener('click', () => {
+    const v = 1 + Math.floor(Math.random() * 999999);
+    E.cfgSeed.value = String(v);
+    state.config.seed = v;
+    setText(E.lblSeed, String(v));
+    toast(`Новый seed: ${v}. Нажми «Новый прогон», чтобы начать с него.`, '');
+  });
+  E.btnReset.addEventListener('click', () => {
+    resetModel({ start: false, reason: 'Модель сброшена. Нажми «Учить», когда будешь готов.' });
+  });
+
+  // Датасет
+  $$('.preset-btn', E.presets).forEach((b) => {
+    b.addEventListener('click', () => selectPreset(b.dataset.preset));
+  });
+  E.datasetText.addEventListener('input', () => {
+    updateDatasetMeta();
+  });
+  E.datasetName.addEventListener('input', updatePresetButtons);
+  E.btnApplyDataset.addEventListener('click', () => applyDataset());
+  E.btnClearDataset.addEventListener('click', clearDataset);
+  E.btnExportDataset.addEventListener('click', exportDatasetFile);
+  E.btnImportDataset.addEventListener('click', () => E.fileDataset.click());
+  E.fileDataset.addEventListener('change', async () => {
+    const f = E.fileDataset.files && E.fileDataset.files[0];
+    E.fileDataset.value = '';
+    await importDatasetFile(f);
+  });
+
+  // Эксперименты
+  E.btnExpVocab.addEventListener('click', () => {
+    state.config.vocab = 20;
+    state.config.embed = 16;
+    state.config.context = 48;
+    state.config.lr = 0.005;
+    state.config.epochs = 200;
+    syncConfigInputs();
+    resetModel({ start: true, reason: 'Эксперимент: словарь из 20 символов. Смотри, сколько станет UNK.' });
+  });
+  E.btnExpModel.addEventListener('click', () => {
+    state.config.vocab = 56;
+    state.config.embed = 4;
+    state.config.context = 48;
+    state.config.lr = 0.005;
+    state.config.epochs = 200;
+    syncConfigInputs();
+    resetModel({ start: true, reason: 'Эксперимент: крошечная модель D=4. Ей будет труднее.' });
+  });
+  E.btnExpOverfit.addEventListener('click', startOverfitExperiment);
+
+  // График
+  E.lossChart.addEventListener('mousemove', chartTooltipMove);
+  E.lossChart.addEventListener('mouseleave', () => { E.chartTooltip.style.display = 'none'; });
+  E.btnDownloadChart.addEventListener('click', downloadChart);
+  E.btnClearChart.addEventListener('click', clearLossChart);
+  E.btnRefreshSamples.addEventListener('click', () => updateLiveSamples(true));
+
+  // Предсказание
+  E.questionInput.addEventListener('input', () => updateQuestionFromValue(E.questionInput.value));
+  E.answerInput.addEventListener('input', () => updateAnswerFromValue(E.answerInput.value));
+  E.insidePrompt.addEventListener('input', () => updateInsidePrompt(E.insidePrompt.value));
+  E.btnAppend.addEventListener('click', () => {
+    if (!state.lastPredict || !state.lastPredict.top.length) return;
+    appendToken(state.lastPredict.top[0].id);
+  });
+  E.btnGenerateAnswer.addEventListener('click', generateAnswerToField);
+  E.btnSample.addEventListener('click', samplePredicted);
+  E.btnClearPrompt.addEventListener('click', clearPrompt);
+  E.tempSlider.addEventListener('input', updateGenLabels);
+  E.topkSlider.addEventListener('input', updateGenLabels);
+  E.btnGenerate.addEventListener('click', generateCompare);
+  E.btnStopGen.addEventListener('click', stopGeneration);
+
+  // Чат
+  E.chatSend.addEventListener('click', () => sendChatMessage());
+  E.chatInput.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter') {
+      ev.preventDefault();
+      sendChatMessage();
+    }
+  });
+  E.btnClearChat.addEventListener('click', clearChat);
+  E.btnChatGotoTrain.addEventListener('click', () => switchTab('train'));
+
+  // Внутри
+  E.weightsSelect.addEventListener('change', () => updateWeights(true));
+  E.weightsCanvas.addEventListener('mousemove', weightsHover);
+  E.weightsCanvas.addEventListener('mouseleave', () => {
+    state.weightHover = null;
+    showVizTooltip(null);
+    updateWeights(true);
+  });
+  E.attnCanvas.addEventListener('mousemove', attentionHover);
+  E.attnCanvas.addEventListener('mouseleave', () => {
+    state.attnHover = null;
+    showVizTooltip(null);
+    renderAttention(state.attnInfo);
+  });
+  E.pcaCanvas.addEventListener('mousemove', (ev) => {
+    const hit = pcaHit(ev);
+    const id = hit ? hit.id : null;
+    if (state.pcaHover !== id) {
+      state.pcaHover = id;
+      drawPca();
+    }
+    if (hit) {
+      showVizTooltip(`«${displayChar(state.tokenizer.charOf(hit.id))}» · id ${hit.id}\nклик — подробнее`, ev);
+    } else {
+      showVizTooltip(null);
+    }
+  });
+  E.pcaCanvas.addEventListener('mouseleave', () => {
+    state.pcaHover = null;
+    showVizTooltip(null);
+    drawPca();
+  });
+  E.pcaCanvas.addEventListener('click', (ev) => {
+    const hit = pcaHit(ev);
+    if (!hit) return;
+    state.selectedToken = hit.id;
+    drawPca();
+    updateEmbeddingDetail();
+    showVizTooltip(null);
+  });
+
+  // Гид
+  E.guideNext.addEventListener('click', () => {
+    if (state.guideStep < GUIDE_STEPS.length - 1) {
+      state.guideStep++;
+      renderGuide();
+    } else {
+      finishGuide();
+    }
+  });
+  E.guideSkip.addEventListener('click', finishGuide);
+
+  // Модальные окна
+  [E.guide, E.help].forEach((modal) => {
+    modal.addEventListener('click', (ev) => {
+      if (ev.target === modal) {
+        if (modal === E.guide) finishGuide();
+        else closeModal(modal);
+      }
+    });
+  });
+  document.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape') {
+      if (E.help.classList.contains('open')) closeModal(E.help);
+      else if (E.guide.classList.contains('open')) finishGuide();
+    }
+  });
+
+  window.addEventListener('resize', debounce(() => {
+    drawLossChart();
+    if (state.activeTab === 'inside') {
+      renderAttention(state.attnInfo);
+      drawPca();
+      updateWeights(true);
+    }
+  }, 160));
+}
+
+/* ============================================================
+   19. Самопроверка математики
+   ============================================================ */
+function maxAbsDiff(a, b) {
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d = Math.max(d, Math.abs(a[i] - b[i]));
+  return d;
+}
+
+function runSelfTests(verbose = false) {
+  const results = [];
+  const check = (name, fn) => {
+    try {
+      const detail = fn();
+      results.push({ name, ok: true, detail: detail || '' });
+    } catch (e) {
+      results.push({ name, ok: false, detail: e.message || String(e) });
+    }
+  };
+
+  check('Словарь: 56 уникальных символов', () => {
+    if (MASTER_CHARSET.length !== 56) throw new Error('длина ' + MASTER_CHARSET.length);
+    if (new Set(MASTER_CHARSET).size !== 56) throw new Error('есть повторы');
+    return '56';
+  });
+
+  check('Токенизатор: encode → decode', () => {
+    const t = new Tokenizer(MASTER_CHARSET);
+    const s = 'привет, мир! 7*8=56';
+    const back = t.decode(t.encode(s));
+    if (back !== s) throw new Error(`получилось «${back}»`);
+    if (t.encode('😀')[0] !== UNK_ID) throw new Error('незнакомый символ не стал UNK');
+    return 'ok';
+  });
+
+  check('Тетрадь: заголовок и формат вопрос|ответ', () => {
+    const text = DATASET_HEADER + '\n5*8|40\nроссия|москва';
+    const parsed = parseDatasetText(text);
+    if (parsed.pairs.length !== 2) throw new Error('разобрано ' + parsed.pairs.length + ' пар');
+    if (parsed.pairs[0].q !== '5*8' || parsed.pairs[0].a !== '40') throw new Error('неверная пара');
+    if (trainingLine(parsed.pairs[0]) !== 'вопрос: 5*8|ответ:40') throw new Error('неверный шаблон обучения');
+    if (modelPrompt('как дела', '') !== 'вопрос: как дела|ответ:') throw new Error('неверный шаблон вопроса');
+    return '2 пары';
+  });
+
+  check('Causal mask: будущее не меняет прошлое', () => {
+    const t = new Tokenizer(MASTER_CHARSET);
+    const m = new TinyModel({ charset: MASTER_CHARSET, embed: 8, context: 20, seed: 7 });
+    const full = t.encode('вопрос: как дела');
+    const n = 8;
+    const V = m.V;
+    m.forward(full.slice(0, n), n);
+    const prefixRow = Float32Array.from(m.logits.subarray((n - 1) * V, n * V));
+    m.forward(full.slice(0, n + 4), n + 4);
+    const fullRow = m.logits.subarray((n - 1) * V, n * V);
+    const diff = maxAbsDiff(prefixRow, fullRow);
+    if (diff > 2e-5) throw new Error('разница ' + diff.toExponential(2));
+    return 'Δ ' + diff.toExponential(1);
+  });
+
+  check('Backward: конечные разности', () => {
+    const t = new Tokenizer(MASTER_CHARSET);
+    const m = new TinyModel({ charset: MASTER_CHARSET, embed: 6, context: 16, seed: 19 });
+    const tokens = t.encode('7*8=56 и 3+3=6');
+    const res = m.computeGrad(tokens);
+    if (!res) throw new Error('нет градиента');
+    const keys = ['token', 'pos', 'wq', 'wk', 'wv', 'w1', 'w2', 'out', 'ln1g', 'ln2g'];
+    const picks = [];
+    for (const key of keys) {
+      const spec = m.specs[key];
+      let best = spec.offset, bestV = -1;
+      for (let i = 0; i < spec.size; i++) {
+        const g = Math.abs(m.grad[spec.offset + i]);
+        if (g > bestV) { bestV = g; best = spec.offset + i; }
+      }
+      picks.push(best);
+    }
+    const analytic = picks.map((i) => m.grad[i]);
+    const orig = picks.map((i) => m.params[i]);
+    const eps = 5e-4;
+    let worst = 0, worstNum = 0, worstAna = 0;
+    for (let k = 0; k < picks.length; k++) {
+      const i = picks[k];
+      m.params[i] = orig[k] + eps;
+      const lp = m.lossOnly(tokens);
+      m.params[i] = orig[k] - eps;
+      const lm = m.lossOnly(tokens);
+      m.params[i] = orig[k];
+      if (!Number.isFinite(lp) || !Number.isFinite(lm)) throw new Error('loss стал NaN');
+      const numeric = (lp - lm) / (2 * eps);
+      const a = analytic[k];
+      const denom = Math.max(1e-3, Math.abs(numeric), Math.abs(a));
+      const rel = Math.abs(numeric - a) / denom;
+      if (rel > worst) { worst = rel; worstNum = numeric; worstAna = a; }
+    }
+    if (worst > 0.08) {
+      throw new Error(`относительная ошибка ${worst.toFixed(3)} (числ. ${worstNum.toFixed(4)}, анал. ${worstAna.toFixed(4)})`);
+    }
+    return 'макс. отн. ошибка ' + worst.toFixed(3);
+  });
+
+  check('Adam: отдельные m и v, шаг без NaN', () => {
+    const t = new Tokenizer(MASTER_CHARSET);
+    const m = new TinyModel({ charset: MASTER_CHARSET, embed: 4, context: 12, seed: 3 });
+    if (m.v.length !== m.total) throw new Error('v имеет неверную длину');
+    const tokens = t.encode('кошка=мяу');
+    const r = m.trainStep(tokens, 0.01);
+    if (!r || r.error) throw new Error('шаг не выполнен');
+    if (!Number.isFinite(m.params[0])) throw new Error('параметр стал NaN');
+    let nonzero = 0;
+    for (let i = 0; i < m.v.length; i++) if (m.v[i] > 0) nonzero++;
+    if (!nonzero) throw new Error('Adam v не обновился');
+    return `${nonzero} ненулевых v`;
+  });
+
+  check('Сохранение: модель переживает JSON', () => {
+    const t = new Tokenizer(MASTER_CHARSET);
+    const m = new TinyModel({ charset: MASTER_CHARSET, embed: 6, context: 12, seed: 11 });
+    const tokens = t.encode('привет|ответ:привет');
+    m.trainStep(tokens, 0.01);
+    const packed = JSON.parse(JSON.stringify(packModel(m)));
+    const loaded = unpackModel(packed);
+    const diff = maxAbsDiff(m.params, loaded.params);
+    if (diff > 1e-7) throw new Error('параметры отличаются на ' + diff);
+    m.forward(tokens, Math.min(tokens.length, m.T));
+    const p1 = Float32Array.from(m.probs);
+    loaded.forward(tokens, Math.min(tokens.length, loaded.T));
+    const p2 = loaded.probs;
+    const d2 = maxAbsDiff(p1, p2);
+    if (d2 > 1e-6) throw new Error('предсказания отличаются на ' + d2);
+    return 'Δ params ' + diff.toExponential(1);
+  });
+
+  const failed = results.filter((r) => !r.ok);
+  if (verbose) {
+    if (window.console) {
+      console.groupCollapsed(`TinyLLM self-test: ${results.length - failed.length}/${results.length} ok`);
+      for (const r of results) console.log((r.ok ? '✓ ' : '✗ ') + r.name + (r.detail ? ' — ' + r.detail : ''));
+      console.groupEnd();
+    }
+    if (failed.length) {
+      toast(`Самопроверка: ${failed.length} проблем(ы). ${failed[0].name}: ${failed[0].detail}`, 'bad');
+    } else {
+      toast(`Самопроверка пройдена: ${results.length}/${results.length}. Математика в порядке.`, 'ok');
+    }
+  }
+  return results;
+}
+
+window.__selfTest = runSelfTests;
+
+/* ============================================================
+   20. Запуск
+   ============================================================ */
+function initApp() {
+  populateWeightSelect();
+  renderGlossary();
+  renderGuide();
+  updateGenLabels();
+  const topk = E.topkSlider;
+  topk.max = '57';
+
+  E.datasetName.value = state.dataset.name;
+  E.datasetText.value = datasetToTxt(state.dataset);
+  syncPromptInputs();
+  bindUI();
+  resetModel({ start: false });
+  updateChatPanel();
+
+  if (!hasGuideFlag()) {
+    setTimeout(() => openGuide(0, true), 450);
+  }
+
+  const debug = new URLSearchParams(location.search).get('debug') === '1';
+  if (debug) {
+    setTimeout(() => {
+      const results = runSelfTests(true);
+      window.__lastSelfTest = results;
+    }, 900);
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp, { once: true });
+} else {
+  initApp();
+}
+})();
+
+
+
+
+
+
+</script>
+</body>
+</html>
